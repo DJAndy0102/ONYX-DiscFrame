@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.log
+.DS_Store
+Thumbs.db
+/demo/
+/delivery/
+/projects/
+.onyx-discframe-*/

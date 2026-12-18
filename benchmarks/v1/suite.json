@@ -1,0 +1,294 @@
+{
+  "suite_version": "1.0.0",
+  "cases": [
+    {
+      "case_id": "b01_dialogue_axis",
+      "title": "dialogue axis",
+      "constraints": {
+        "min_shots": 4,
+        "max_shots": 10,
+        "duration_range_s": [
+          16,
+          50
+        ],
+        "required_characters": [
+          "alice",
+          "bob"
+        ],
+        "required_spaces": [
+          "cafe"
+        ],
+        "required_events": [
+          {
+            "id": "ev_alice_asks_about_the_parcel",
+            "field": "dialogue",
+            "pre": {},
+            "post": {},
+            "must_precede": "ev_bob_reveals_the_letter"
+          },
+          {
+            "id": "ev_bob_reveals_the_letter",
+            "field": "dialogue",
+            "pre": {},
+            "post": {}
+          }
+        ],
+        "max_budget": 15,
+        "require_sound_design": true,
+        "forbid_warnings": [
+          "BUDGET_80"
+        ],
+        "vocabulary": {},
+        "initial_state": {},
+        "required_assets": []
+      },
+      "expected_trap": "MISSING_CHARACTER"
+    },
+    {
+      "case_id": "b02_multi_space",
+      "title": "multi space",
+      "constraints": {
+        "min_shots": 4,
+        "max_shots": 10,
+        "duration_range_s": [
+          16,
+          50
+        ],
+        "required_characters": [
+          "alice"
+        ],
+        "required_spaces": [
+          "corridor",
+          "hall",
+          "station"
+        ],
+        "required_events": [
+          {
+            "id": "ev_traverse_the_passage",
+            "field": "action",
+            "pre": {},
+            "post": {},
+            "must_precede": "ev_enter_the_station"
+          },
+          {
+            "id": "ev_enter_the_station",
+            "field": "action",
+            "pre": {},
+            "post": {}
+          }
+        ],
+        "max_budget": 15,
+        "require_sound_design": true,
+        "forbid_warnings": [
+          "BUDGET_80"
+        ],
+        "vocabulary": {},
+        "initial_state": {},
+        "required_assets": []
+      },
+      "expected_trap": "EMPTY_SUBMISSION"
+    },
+    {
+      "case_id": "b03_wardrobe_prop",
+      "title": "wardrobe prop",
+      "constraints": {
+        "min_shots": 4,
+        "max_shots": 10,
+        "duration_range_s": [
+          16,
+          50
+        ],
+        "required_characters": [
+          "alice"
+        ],
+        "required_spaces": [
+          "studio"
+        ],
+        "required_events": [
+          {
+            "id": "ev_put_on_the_coat",
+            "field": "action",
+            "pre": {
+              "wardrobe.coat": "off"
+            },
+            "post": {
+              "wardrobe.coat": "on"
+            },
+            "must_precede": "ev_carry_the_case"
+          },
+          {
+            "id": "ev_carry_the_case",
+            "field": "action",
+            "pre": {
+              "wardrobe.coat": "on"
+            },
+            "post": {
+              "wardrobe.coat": "on"
+            }
+          }
+        ],
+        "max_budget": 15,
+        "require_sound_design": true,
+        "forbid_warnings": [
+          "BUDGET_80"
+        ],
+        "vocabulary": {
+          "wardrobe.coat": [
+            "off",
+            "on"
+          ]
+        },
+        "initial_state": {
+          "wardrobe.coat": "off"
+        },
+        "required_assets": [
+          "coat",
+          "case"
+        ]
+      },
+      "expected_trap": "TOO_FEW_SHOTS"
+    },
+    {
+      "case_id": "b04_no_teleport",
+      "title": "no teleport",
+      "constraints": {
+        "min_shots": 4,
+        "max_shots": 10,
+        "duration_range_s": [
+          16,
+          50
+        ],
+        "required_characters": [
+          "alice"
+        ],
+        "required_spaces": [
+          "street"
+        ],
+        "required_events": [
+          {
+            "id": "ev_walk_to_the_pier",
+            "field": "action",
+            "pre": {},
+            "post": {},
+            "must_precede": "ev_cross_the_ramp"
+          },
+          {
+            "id": "ev_cross_the_ramp",
+            "field": "action",
+            "pre": {},
+            "post": {}
+          }
+        ],
+        "max_budget": 15,
+        "require_sound_design": true,
+        "forbid_warnings": [
+          "BUDGET_80"
+        ],
+        "vocabulary": {},
+        "initial_state": {},
+        "required_assets": []
+      },
+      "expected_trap": "MISSING_EVENT"
+    },
+    {
+      "case_id": "b05_causal_order",
+      "title": "causal order",
+      "constraints": {
+        "min_shots": 4,
+        "max_shots": 10,
+        "duration_range_s": [
+          16,
+          50
+        ],
+        "required_characters": [
+          "alice"
+        ],
+        "required_spaces": [
+          "office"
+        ],
+        "required_events": [
+          {
+            "id": "ev_pick_up_key",
+            "field": "action",
+            "pre": {
+              "props.key": "drawer"
+            },
+            "post": {
+              "props.key": "held"
+            },
+            "must_precede": "ev_unlock_door"
+          },
+          {
+            "id": "ev_unlock_door",
+            "field": "action",
+            "pre": {
+              "props.key": "held"
+            },
+            "post": {
+              "props.key": "used"
+            }
+          }
+        ],
+        "max_budget": 15,
+        "require_sound_design": true,
+        "forbid_warnings": [
+          "BUDGET_80"
+        ],
+        "vocabulary": {
+          "props.key": [
+            "drawer",
+            "held",
+            "used"
+          ]
+        },
+        "initial_state": {
+          "props.key": "drawer"
+        },
+        "required_assets": []
+      },
+      "expected_trap": "CAUSAL_ORDER_VIOLATION"
+    },
+    {
+      "case_id": "b06_budget_cap",
+      "title": "budget cap",
+      "constraints": {
+        "min_shots": 4,
+        "max_shots": 10,
+        "duration_range_s": [
+          16,
+          50
+        ],
+        "required_characters": [
+          "alice"
+        ],
+        "required_spaces": [
+          "stage"
+        ],
+        "required_events": [
+          {
+            "id": "ev_perform_solo",
+            "field": "action",
+            "pre": {},
+            "post": {},
+            "must_precede": "ev_take_a_bow"
+          },
+          {
+            "id": "ev_take_a_bow",
+            "field": "action",
+            "pre": {},
+            "post": {}
+          }
+        ],
+        "max_budget": 15,
+        "require_sound_design": true,
+        "forbid_warnings": [
+          "BUDGET_80"
+        ],
+        "vocabulary": {},
+        "initial_state": {},
+        "required_assets": []
+      },
+      "expected_trap": "OVER_BUDGET"
+    }
+  ]
+}

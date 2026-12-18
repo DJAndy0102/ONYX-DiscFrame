@@ -1,0 +1,30 @@
+{
+  "model_name": "LTX-2.3-distilled",
+  "license": "LTX-Community-License (free commercial under $10M annual revenue)",
+  "motion_class": "M3_NEURAL_VIDEO",
+  "min_vram_gb": 16,
+  "recommended_vram_gb": 24,
+  "default_fps": 24,
+  "default_resolution": "1280x720",
+  "notes": "Verify LTX Community License terms for commercial use. Requires ComfyUI native LTX nodes or ComfyUI-LTXVideo.",
+  "models": [
+    {
+      "name": "ltx-2.3-22b-distilled.safetensors",
+      "directory": "checkpoints",
+      "approximate_size_gb": 22.0,
+      "license": "LTX-Community-License"
+    }
+  ],
+  "parameters": {
+    "model_file": {"node_id": "1", "field": "ckpt_name", "type": "string"},
+    "prompt": {"node_id": "3", "field": "text", "type": "string"},
+    "negative_prompt": {"node_id": "4", "field": "text", "type": "string"},
+    "image": {"node_id": "2", "field": "image", "type": "string"},
+    "width": {"node_id": "5", "field": "width", "type": "integer"},
+    "height": {"node_id": "5", "field": "height", "type": "integer"},
+    "frames": {"node_id": "5", "field": "length", "type": "integer"},
+    "seed": {"node_id": "6", "field": "seed", "type": "integer"},
+    "steps": {"node_id": "6", "field": "steps", "type": "integer"},
+    "fps": {"node_id": "8", "field": "fps", "type": "integer"}
+  }
+}

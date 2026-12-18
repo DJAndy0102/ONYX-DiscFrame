@@ -1,0 +1,106 @@
+{
+  "project": {
+    "name": "aure",
+    "genre": "commercial",
+    "target_duration_s": 12,
+    "aspect_ratio": "9:16"
+  },
+  "shots": [
+    {
+      "shot_id": "s01",
+      "duration_s": 3,
+      "shot_type": "insert",
+      "camera_move": "pull_back",
+      "action": "Light traces a bronze bevel",
+      "cut_reason": "Introduce material",
+      "space": "aure",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "start_location": "aure",
+      "end_location": "aure",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "subject": "AURE dial with copper bezel and deep teal strap"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "synth arpeggio",
+        "ambience": "none",
+        "effects": "tick"
+      },
+      "production_intent": "graphic"
+    },
+    {
+      "shot_id": "s02",
+      "duration_s": 3,
+      "shot_type": "close_up",
+      "camera_move": "pull_back",
+      "action": "A seconds hand sweeps over the lower dial",
+      "cut_reason": "Show precision",
+      "space": "aure",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "start_location": "aure",
+      "end_location": "aure",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "subject": "AURE dial with copper bezel and deep teal strap"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "synth arpeggio",
+        "ambience": "none",
+        "effects": "tick"
+      },
+      "production_intent": "graphic"
+    },
+    {
+      "shot_id": "s03",
+      "duration_s": 3,
+      "shot_type": "master",
+      "camera_move": "pull_back",
+      "action": "The dial settles upright",
+      "cut_reason": "Reveal silhouette",
+      "space": "aure",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "start_location": "aure",
+      "end_location": "aure",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "subject": "AURE dial with copper bezel and deep teal strap"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "synth arpeggio",
+        "ambience": "none",
+        "effects": "tick"
+      },
+      "production_intent": "graphic"
+    },
+    {
+      "shot_id": "s04",
+      "duration_s": 3,
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "A highlight passes over the crystal",
+      "cut_reason": "Hold the model name",
+      "space": "aure",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "start_location": "aure",
+      "end_location": "aure",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "subject": "AURE dial with copper bezel and deep teal strap"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "synth arpeggio",
+        "ambience": "none",
+        "effects": "tick"
+      },
+      "production_intent": "graphic"
+    }
+  ]
+}

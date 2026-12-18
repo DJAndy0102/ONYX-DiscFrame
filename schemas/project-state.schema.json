@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "onyx-discframe project state",
+  "type": "object",
+  "required": [
+    "project",
+    "stage_index",
+    "stage",
+    "shots"
+  ],
+  "properties": {
+    "project": {
+      "type": "string"
+    },
+    "stage_index": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "stage": {
+      "type": "string"
+    },
+    "spent": {
+      "type": "number",
+      "minimum": 0
+    },
+    "shots": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "generating",
+              "qc",
+              "approved",
+              "failed",
+              "skipped"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "attempts": {
+            "type": "integer",
+            "maximum": 3,
+            "minimum": 0
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "selected_take": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

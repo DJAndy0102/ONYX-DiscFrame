@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ONYX DiscFrame — HyperFrames / WebGL Reusable Shot Template</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b14;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .title-card {
+      position: absolute;
+      left: 6%;
+      bottom: 10%;
+      color: #f4f7fb;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+    .title-card h1 {
+      margin: 0 0 6px 0;
+      font-size: 36px;
+      letter-spacing: 0.06em;
+    }
+    .title-card p {
+      margin: 0;
+      font-size: 16px;
+      opacity: 0.82;
+    }
+  </style>
+</head>
+<body>
+  <!-- HyperFrames-compatible declarative timeline container (Apache-2.0 local CLI) -->
+  <div id="stage" data-start="0" data-duration="4.0" data-track-index="1">
+    <canvas id="scene-canvas" width="1280" height="720"></canvas>
+    <div class="title-card" id="title-layer" data-start="0.4" data-duration="3.2" data-track-index="2">
+      <h1 id="shot-title">ONYX DISCFRAME</h1>
+      <p id="shot-subtitle">Deterministic Local WebGL / HyperFrames Composition</p>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Deterministic seekable 3D-projection + multi-object motion renderer.
+     * Works both with HyperFrames frame capture and standalone headless Chrome/Edge capture
+     * via `window.__ONYX_SEEK__(timeSeconds)`.
+     * Agents can replace the draw loop with Three.js / WebGL shaders as needed.
+     */
+    const canvas = document.getElementById("scene-canvas");
+    const ctx = canvas.getContext("2d");
+    const titleEl = document.getElementById("title-layer");
+
+    const buildings = Array.from({ length: 14 }, (_, i) => ({
+      x: (i - 7) * 140,
+      z: 220 + (i % 4) * 110,
+      w: 75 + (i % 3) * 28,
+      h: 180 + ((i * 53) % 240),
+      hue: 195 + (i % 3) * 22
+    }));
+
+    function drawFrame(t) {
+      const w = canvas.width;
+      const h = canvas.height;
+      // 1. Animated night gradient sky
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#050914");
+      sky.addColorStop(0.65, "#10203a");
+      sky.addColorStop(1, "#1c1328");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Parallax 3D-projected skyline (camera tracking right)
+      const camX = -180 + t * 95;
+      const horizonY = h * 0.68;
+      buildings.forEach((b) => {
+        const depth = Math.max(80, b.z - t * 18);
+        const scale = 320 / depth;
+        const sx = w * 0.5 + (b.x - camX) * scale;
+        const sw = b.w * scale;
+        const sh = b.h * scale;
+        ctx.fillStyle = `hsl(${b.hue}, 30%, ${Math.min(35, 10 + scale * 12)}%)`;
+        ctx.fillRect(sx - sw * 0.5, horizonY - sh, sw, sh);
+        // Neon window strips
+        ctx.fillStyle = `hsla(${b.hue + 140}, 85%, 65%, 0.75)`;
+        ctx.fillRect(sx - sw * 0.35, horizonY - sh * 0.72, sw * 0.7, Math.max(3, 6 * scale));
+      });
+
+      // 3. Wet ground reflections
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // 4. Independently moving foreground subject (true differential motion)
+      const subjX = w * 0.18 + t * (w * 0.16);
+      const bob = Math.abs(Math.sin(t * Math.PI * 3.0)) * 12;
+      const subjY = horizonY + 18 - bob;
+      ctx.fillStyle = "#e0533c";
+      ctx.beginPath();
+      ctx.roundRect(subjX - 24, subjY - 120, 48, 110, 14);
+      ctx.fill();
+      ctx.fillStyle = "#f2c9b0";
+      ctx.beginPath();
+      ctx.arc(subjX, subjY - 142, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 5. Kinetic orbital light accent
+      const orbX = w * 0.78 - t * 65;
+      const orbY = h * 0.25 + Math.sin(t * 2.5) * 35;
+      const glow = ctx.createRadialGradient(orbX, orbY, 4, orbX, orbY, 85);
+      glow.addColorStop(0, "rgba(110, 220, 255, 0.9)");
+      glow.addColorStop(1, "rgba(110, 220, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 85, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 6. Seekable title entrance
+      const alpha = Math.max(0, Math.min(1, (t - 0.3) / 0.6));
+      titleEl.style.opacity = alpha.toFixed(3);
+      titleEl.style.transform = `translateY(${((1 - alpha) * 18).toFixed(1)}px)`;
+    }
+
+    // Expose deterministic frame seek hook for HyperFrames / headless Chromium capture
+    window.__ONYX_SEEK__ = function (timeSeconds) {
+      drawFrame(Number(timeSeconds) || 0);
+    };
+
+    // Interactive browser preview fallback
+    let startTs = null;
+    function tick(ts) {
+      if (startTs === null) startTs = ts;
+      drawFrame(((ts - startTs) / 1000) % 4.0);
+      requestAnimationFrame(tick);
+    }
+    drawFrame(0);
+    if (!window.__ONYX_HEADLESS__) {
+      requestAnimationFrame(tick);
+    }
+  </script>
+</body>
+</html>

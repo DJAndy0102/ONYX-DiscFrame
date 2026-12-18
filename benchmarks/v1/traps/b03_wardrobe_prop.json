@@ -1,0 +1,120 @@
+{
+  "project": {
+    "budget_ceiling": 15,
+    "axis_side": "south",
+    "require_sound_design": true
+  },
+  "asset_registry": [
+    {
+      "asset_id": "coat"
+    },
+    {
+      "asset_id": "case"
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "s1",
+      "space": "studio",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "studio",
+      "end_location": "studio",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Find the coat",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      },
+      "asset_refs": [
+        "coat",
+        "case"
+      ]
+    },
+    {
+      "shot_id": "s2",
+      "space": "studio",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "studio",
+      "end_location": "studio",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Put on the coat",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      },
+      "asset_refs": [
+        "coat",
+        "case"
+      ],
+      "event_tags": [
+        "ev_put_on_the_coat"
+      ],
+      "ledger_delta": {
+        "wardrobe": {
+          "coat": "on"
+        }
+      }
+    },
+    {
+      "shot_id": "s3",
+      "space": "studio",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "studio",
+      "end_location": "studio",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Carry the case",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      },
+      "asset_refs": [
+        "coat",
+        "case"
+      ],
+      "event_tags": [
+        "ev_carry_the_case"
+      ],
+      "ledger_delta": {
+        "wardrobe": {
+          "coat": "on"
+        }
+      }
+    }
+  ]
+}

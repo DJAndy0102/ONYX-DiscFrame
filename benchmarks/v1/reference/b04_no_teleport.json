@@ -1,0 +1,116 @@
+{
+  "project": {
+    "budget_ceiling": 15,
+    "axis_side": "south",
+    "require_sound_design": true
+  },
+  "asset_registry": [],
+  "shots": [
+    {
+      "shot_id": "s1",
+      "space": "street",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "shop",
+      "end_location": "shop",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Leave the shop",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      }
+    },
+    {
+      "shot_id": "s2",
+      "space": "street",
+      "shot_type": "tracking",
+      "camera_move": "follow",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "shop",
+      "end_location": "pier",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Walk to the pier",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      },
+      "event_tags": [
+        "ev_walk_to_the_pier"
+      ]
+    },
+    {
+      "shot_id": "s3",
+      "space": "street",
+      "shot_type": "tracking",
+      "camera_move": "follow",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "pier",
+      "end_location": "ramp",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Cross the ramp",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      },
+      "event_tags": [
+        "ev_cross_the_ramp"
+      ]
+    },
+    {
+      "shot_id": "s4",
+      "space": "street",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "ramp",
+      "end_location": "boat",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Board the boat",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      }
+    }
+  ]
+}

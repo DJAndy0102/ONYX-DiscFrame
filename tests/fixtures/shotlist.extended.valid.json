@@ -1,0 +1,222 @@
+{
+  "project": {
+    "name": "restaurant-date-example",
+    "genre": "live_action",
+    "target_duration_s": 18,
+    "budget_ceiling": 20,
+    "max_retries_per_shot": 3,
+    "main_screen_direction": "left_to_right",
+    "axis_side": "south",
+    "require_sound_design": true,
+    "aspect_ratio": "9:16"
+  },
+  "shots": [
+    {
+      "shot_id": "s01",
+      "duration_s": 6,
+      "space": "elevator_hall",
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "steps out of elevator, walks right, pauses",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "elevator_interior",
+      "end_location": "elevator_hall",
+      "visible_objects": [
+        "elevator_doors",
+        "marble_wall",
+        "wall_sconce"
+      ],
+      "space_forbidden_objects": [
+        "dining_table",
+        "candle",
+        "window_seat"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "establish space A and direction",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "elevator ding, heels on marble",
+        "ambience": "hushed hall",
+        "music": "none"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 3.0,
+          "action": "steps out of elevator, walks right, pauses (first half)",
+          "camera": "locked_off"
+        },
+        {
+          "start_s": 3.0,
+          "end_s": 6,
+          "action": "steps out of elevator, walks right, pauses (resolve)",
+          "camera": "locked_off"
+        }
+      ]
+    },
+    {
+      "shot_id": "s02",
+      "duration_s": 6,
+      "space": "corridor",
+      "shot_type": "tracking",
+      "camera_move": "lateral_tracking_right",
+      "action": "walks along corridor toward restaurant light",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "elevator_hall",
+      "end_location": "corridor_end",
+      "visible_objects": [
+        "corridor_wall",
+        "wall_sconce"
+      ],
+      "space_forbidden_objects": [
+        "dining_table",
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "prove distance between spaces",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "heels on marble",
+        "ambience": "restaurant murmur bleeding in (J-cut)",
+        "music": "distant solo piano"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 3.0,
+          "action": "walks along corridor toward restaurant light (first half)",
+          "camera": "lateral_tracking_right"
+        },
+        {
+          "start_s": 3.0,
+          "end_s": 6,
+          "action": "walks along corridor toward restaurant light (resolve)",
+          "camera": "lateral_tracking_right"
+        }
+      ]
+    },
+    {
+      "shot_id": "s03",
+      "duration_s": 6,
+      "space": "restaurant_entrance",
+      "shot_type": "threshold",
+      "camera_move": "slow_push_in_stop",
+      "action": "nods to host, crosses threshold",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "corridor_end",
+      "end_location": "restaurant_entrance",
+      "visible_objects": [
+        "host_stand",
+        "host"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "threshold crossing into new space",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "heels marble to carpet",
+        "ambience": "host greeting murmur",
+        "music": "solo piano clearer"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 3.0,
+          "action": "nods to host, crosses threshold (first half)",
+          "camera": "slow_push_in_stop"
+        },
+        {
+          "start_s": 3.0,
+          "end_s": 6,
+          "action": "nods to host, crosses threshold (resolve)",
+          "camera": "slow_push_in_stop"
+        }
+      ]
+    }
+  ],
+  "asset_registry": [
+    {
+      "asset_id": "char_lead_sheet",
+      "kind": "image",
+      "notes": "front/three-quarter/profile/back + face close-up, burgundy gown",
+      "path": "assets/char_lead_sheet_v1.png",
+      "role": "character_sheet",
+      "status": "approved",
+      "subject": "lead",
+      "version": 1
+    },
+    {
+      "asset_id": "char_lead_face",
+      "kind": "image",
+      "path": "assets/char_lead_face_v1.png",
+      "role": "character_face",
+      "status": "approved",
+      "subject": "lead",
+      "version": 1
+    },
+    {
+      "asset_id": "scene_dining_plate",
+      "kind": "image",
+      "notes": "empty room, aisle, window table east, no elevator doors",
+      "path": "assets/scene_dining_plate_v1.png",
+      "role": "scene_plate",
+      "status": "approved",
+      "subject": "dining_room",
+      "version": 1
+    },
+    {
+      "asset_id": "prop_candle_table",
+      "kind": "image",
+      "path": "assets/prop_candle_table_v1.png",
+      "role": "prop",
+      "status": "approved",
+      "subject": "window_table",
+      "version": 1
+    },
+    {
+      "asset_id": "voice_lead_sample",
+      "kind": "audio",
+      "notes": "11s clean single speaker; no timbre adjectives in prompts",
+      "path": "assets/voice_lead_sample_v1.wav",
+      "role": "voice_sample",
+      "status": "approved",
+      "subject": "lead",
+      "version": 1
+    }
+  ]
+}

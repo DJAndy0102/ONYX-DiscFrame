@@ -1,0 +1,83 @@
+{
+  "type": "object",
+  "required": [
+    "ok",
+    "shot_id",
+    "adapter",
+    "model_version",
+    "output_path",
+    "actual_duration_s",
+    "resolution",
+    "cost_usd",
+    "seed_used",
+    "degraded",
+    "error_code",
+    "error_message",
+    "provenance"
+  ],
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "shot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "adapter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "output_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actual_duration_s": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "resolution": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cost_usd": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "seed_used": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "degraded": {
+      "type": "boolean"
+    },
+    "error_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "error_message": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "provenance": {
+      "type": "object"
+    }
+  }
+}

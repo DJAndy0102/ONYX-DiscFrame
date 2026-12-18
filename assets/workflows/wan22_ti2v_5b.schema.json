@@ -1,0 +1,42 @@
+{
+  "model_name": "Wan2.2-TI2V-5B",
+  "license": "Apache-2.0",
+  "motion_class": "M3_NEURAL_VIDEO",
+  "min_vram_gb": 8,
+  "recommended_vram_gb": 16,
+  "default_fps": 24,
+  "default_resolution": "1280x704",
+  "notes": "Uses native ComfyUI Wan 2.2 nodes. On 8GB GPUs swap node 1 to GGUF loader + Q4_K_M (~6.1GB total) and lower width/height to 832x480.",
+  "models": [
+    {
+      "name": "wan2.2_ti2v_5B_fp16.safetensors",
+      "directory": "diffusion_models",
+      "approximate_size_gb": 10.0,
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "directory": "text_encoders",
+      "approximate_size_gb": 4.9,
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "wan2.2_vae.safetensors",
+      "directory": "vae",
+      "approximate_size_gb": 1.4,
+      "license": "Apache-2.0"
+    }
+  ],
+  "parameters": {
+    "model_file": {"node_id": "1", "field": "unet_name", "type": "string"},
+    "prompt": {"node_id": "5", "field": "text", "type": "string"},
+    "negative_prompt": {"node_id": "6", "field": "text", "type": "string"},
+    "image": {"node_id": "4", "field": "image", "type": "string"},
+    "width": {"node_id": "7", "field": "width", "type": "integer"},
+    "height": {"node_id": "7", "field": "height", "type": "integer"},
+    "frames": {"node_id": "7", "field": "length", "type": "integer"},
+    "seed": {"node_id": "8", "field": "seed", "type": "integer"},
+    "steps": {"node_id": "8", "field": "steps", "type": "integer"},
+    "fps": {"node_id": "10", "field": "fps", "type": "integer"}
+  }
+}

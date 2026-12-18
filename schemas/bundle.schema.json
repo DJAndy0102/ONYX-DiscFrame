@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "required": [
+    "schema_version",
+    "build_id",
+    "artifacts",
+    "render_level",
+    "degraded",
+    "elapsed_s"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "build_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "render_level": {
+      "type": "string",
+      "minLength": 1
+    },
+    "degraded": {
+      "type": "boolean"
+    },
+    "elapsed_s": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "onyx-discframe shotlist",
+  "type": "object",
+  "required": [
+    "shots"
+  ],
+  "properties": {
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "genre": {
+          "enum": [
+            "live_action",
+            "animation",
+            "sci_fi",
+            "fantasy",
+            "commercial",
+            "short_drama"
+          ]
+        },
+        "target_duration_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "budget_ceiling": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max_retries_per_shot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "main_screen_direction": {
+          "enum": [
+            "left_to_right",
+            "right_to_left"
+          ]
+        },
+        "axis_side": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "allow_long_shots": {
+          "type": "boolean"
+        },
+        "require_sound_design": {
+          "type": "boolean"
+        },
+        "aspect_ratio": {
+          "type": "string"
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "shot_id",
+          "duration_s",
+          "space",
+          "shot_type",
+          "camera_move",
+          "action",
+          "screen_direction",
+          "axis_side",
+          "start_location",
+          "end_location",
+          "cut_reason"
+        ],
+        "properties": {
+          "shot_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "space": {
+            "type": "string",
+            "minLength": 1
+          },
+          "production_intent": { "enum": ["performance", "motion", "detail", "graphic"], "type": "string" },
+          "shot_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "camera_move": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "screen_direction": {
+            "enum": [
+              "left_to_right",
+              "right_to_left",
+              "static"
+            ]
+          },
+          "axis_side": {
+            "type": "string",
+            "minLength": 1
+          },
+          "axis_reset": {
+            "type": "boolean"
+          },
+          "entry_side": {
+            "enum": [
+              "left",
+              "right",
+              null
+            ]
+          },
+          "exit_side": {
+            "enum": [
+              "left",
+              "right",
+              null
+            ]
+          },
+          "start_location": {
+            "type": "string",
+            "minLength": 1
+          },
+          "end_location": {
+            "type": "string",
+            "minLength": 1
+          },
+          "visible_objects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "space_forbidden_objects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "identity_blocks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "dialogue": {
+            "type": "string"
+          },
+          "estimated_cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cut_reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timed_beats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "start_s",
+                "end_s",
+                "action"
+              ],
+              "properties": {
+                "start_s": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "end_s": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "action": {
+                  "type": "string"
+                },
+                "camera": {
+                  "type": "string"
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "asset_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "sound_design": {
+            "type": "object",
+            "properties": {
+              "speech": {
+                "type": "string"
+              },
+              "effects": {
+                "type": "string"
+              },
+              "ambience": {
+                "type": "string"
+              },
+              "music": {
+                "type": "string"
+              }
+            }
+          },
+          "extension_chain": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "aspect_ratio": {
+            "type": "string"
+          },
+          "ledger_delta": {
+            "type": "object"
+          },
+          "event_tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "asset_registry": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "vendor_tag": {
+            "type": "string",
+            "pattern": "^@(Image|Video|Audio)[0-9]+$"
+          }
+        }
+      }
+    }
+  }
+}

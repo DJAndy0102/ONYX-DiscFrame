@@ -1,0 +1,9 @@
+{
+  "project": {
+    "budget_ceiling": 15,
+    "axis_side": "south",
+    "require_sound_design": true
+  },
+  "asset_registry": [],
+  "shots": []
+}

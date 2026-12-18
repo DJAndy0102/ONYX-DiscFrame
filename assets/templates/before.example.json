@@ -1,0 +1,554 @@
+{
+  "project": {
+    "name": "restaurant-date-example",
+    "genre": "live_action",
+    "target_duration_s": 55,
+    "budget_ceiling": 20,
+    "max_retries_per_shot": 3,
+    "main_screen_direction": "left_to_right",
+    "axis_side": "south",
+    "require_sound_design": true,
+    "aspect_ratio": "9:16"
+  },
+  "shots": [
+    {
+      "shot_id": "s01",
+      "duration_s": 6,
+      "space": "elevator_hall",
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "steps out of elevator, walks right, pauses",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "elevator_interior",
+      "end_location": "elevator_hall",
+      "visible_objects": [
+        "elevator_doors",
+        "marble_wall",
+        "wall_sconce",
+        "dining_table"
+      ],
+      "space_forbidden_objects": [
+        "dining_table",
+        "candle",
+        "window_seat"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "establish space A and direction",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "elevator ding, heels on marble",
+        "ambience": "hushed hall",
+        "music": "none"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 2,
+          "action": "Lead steps through the opening doors onto polished marble",
+          "camera": "locked_off"
+        },
+        {
+          "start_s": 2,
+          "end_s": 6,
+          "action": "She walks screen-right and pauses at the edge of the light",
+          "camera": "locked_off"
+        }
+      ],
+      "prompt": "9:16. Wide master, locked at eye level. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. Marble panels frame the elevator doors under amber sconces. 0-2s: Lead steps through the opening doors onto polished marble. 2-6s: She walks screen-right and pauses at the edge of the light. Sound: No speech. elevator ding, heels on marble. hushed hall. No music. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s02",
+      "duration_s": 6,
+      "space": "corridor",
+      "shot_type": "tracking",
+      "camera_move": "lateral_tracking_right",
+      "action": "walks along corridor toward restaurant light",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "right",
+      "exit_side": "right",
+      "start_location": "elevator_hall",
+      "end_location": "corridor_end",
+      "visible_objects": [
+        "corridor_wall",
+        "wall_sconce"
+      ],
+      "space_forbidden_objects": [
+        "dining_table",
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "prove distance between spaces",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "heels on marble",
+        "ambience": "restaurant murmur bleeding in (J-cut)",
+        "music": "distant solo piano"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 4,
+          "action": "Lead walks left to right past the first two sconces",
+          "camera": "lateral_tracking_right"
+        },
+        {
+          "start_s": 4,
+          "end_s": 6,
+          "action": "Her pace eases as the doorway light reaches her face",
+          "camera": "lateral_tracking_right"
+        }
+      ],
+      "prompt": "9:16. Full shot, lateral track right to the last sconce. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. Pools of amber light mark the corridor wall. 0-4s: Lead walks left to right past the first two sconces. 4-6s: Her pace eases as the doorway light reaches her face. Sound: No speech. heels on marble. restaurant murmur bleeding in (J-cut). distant solo piano. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s03",
+      "duration_s": 6,
+      "space": "restaurant_entrance",
+      "shot_type": "threshold",
+      "camera_move": "slow_push_in_stop",
+      "action": "nods to host, crosses threshold",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "corridor_end",
+      "end_location": "restaurant_entrance",
+      "visible_objects": [
+        "host_stand",
+        "host"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "threshold crossing into new space",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "heels marble to carpet",
+        "ambience": "host greeting murmur",
+        "music": "solo piano clearer"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 1.5,
+          "action": "Lead nods to the host beside the stand",
+          "camera": "slow_push_in_stop"
+        },
+        {
+          "start_s": 1.5,
+          "end_s": 6,
+          "action": "She crosses screen-right as her heels settle into carpet",
+          "camera": "slow_push_in_stop"
+        }
+      ],
+      "prompt": "9:16. Medium wide, push in to the threshold. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. Warm light spills across the host stand and the carpet seam. 0-1.5s: Lead nods to the host beside the stand. 1.5-6s: She crosses screen-right as her heels settle into carpet. Sound: No speech. heels marble to carpet. host greeting murmur. solo piano clearer. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s04",
+      "duration_s": 7,
+      "space": "dining_room",
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "stands at entrance, begins down aisle",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "restaurant_entrance",
+      "end_location": "aisle_start",
+      "visible_objects": [
+        "dining_tables",
+        "aisle",
+        "floor_to_ceiling_windows"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "establish dining room geography",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "carpet footsteps",
+        "ambience": "soft dining murmur",
+        "music": "solo piano"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face",
+        "scene_dining_plate"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 2,
+          "action": "Lead holds at the entrance on frame left",
+          "camera": "locked_off"
+        },
+        {
+          "start_s": 2,
+          "end_s": 7,
+          "action": "She starts down the aisle toward the window on frame right",
+          "camera": "locked_off"
+        }
+      ],
+      "prompt": "9:16. Wide master, locked from the entrance. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. Dining room [scene_dining_plate]. An aisle divides candlelit tables and ends at tall blue windows. 0-2s: Lead holds at the entrance on frame left. 2-7s: She starts down the aisle toward the window on frame right. Sound: No speech. carpet footsteps. soft dining murmur. solo piano. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s05",
+      "duration_s": 7,
+      "space": "dining_room",
+      "shot_type": "tracking",
+      "camera_move": "lateral_tracking_right",
+      "action": "walks aisle between tables toward window",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "aisle_start",
+      "end_location": "window_table_side",
+      "visible_objects": [
+        "dining_tables",
+        "candles",
+        "diners"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "cross the room, foreground depth",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "carpet footsteps",
+        "ambience": "cutlery, low voices",
+        "music": "solo piano"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face",
+        "scene_dining_plate"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 4.5,
+          "action": "Lead walks screen-right between diners at an even pace",
+          "camera": "lateral_tracking_right"
+        },
+        {
+          "start_s": 4.5,
+          "end_s": 7,
+          "action": "She slows beside the final row as the aisle opens up",
+          "camera": "lateral_tracking_right"
+        }
+      ],
+      "prompt": "9:16. Full shot, track right alongside the aisle to the last table. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. Dining room [scene_dining_plate]. Amber candles pass in the foreground against cool window light. 0-4.5s: Lead walks screen-right between diners at an even pace. 4.5-7s: She slows beside the final row as the aisle opens up. Sound: No speech. carpet footsteps. cutlery, low voices. solo piano. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s06",
+      "duration_s": 4,
+      "space": "window_table",
+      "shot_type": "insert",
+      "camera_move": "very_slow_push_in",
+      "action": "empty table for two, nobody seated",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "entry_side": null,
+      "exit_side": null,
+      "start_location": "window_table_side",
+      "end_location": "window_table_side",
+      "visible_objects": [
+        "candlelit_table",
+        "empty_chair",
+        "city_night"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "cut_reason": "destination insert before arrival",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "candle flicker, glass stillness",
+        "ambience": "room tone",
+        "music": "solo piano"
+      },
+      "asset_refs": [
+        "prop_candle_table"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "action": "The candle flame tilts toward the empty chair",
+          "camera": "very_slow_push_in"
+        },
+        {
+          "start_s": 1,
+          "end_s": 4,
+          "action": "The flame steadies and its reflection sharpens in the glass",
+          "camera": "very_slow_push_in"
+        }
+      ],
+      "prompt": "9:16. Close insert, slow push ending on the wick. An empty table set for two [prop_candle_table] glows against city lights. 0-1s: The candle flame tilts toward the empty chair. 1-4s: The flame steadies and its reflection sharpens in the glass. Sound: No speech. candle flicker, glass stillness. room tone. solo piano. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s07",
+      "duration_s": 7,
+      "space": "window_table",
+      "shot_type": "medium_wide",
+      "camera_move": "arc_right_20deg_stop",
+      "action": "draws out the chair at the window table",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": null,
+      "start_location": "window_table_side",
+      "end_location": "window_seat",
+      "visible_objects": [
+        "candlelit_table",
+        "empty_chair_opposite"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "cut on the chair movement to Lead seated at the same table",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "chair eased on carpet",
+        "ambience": "soft dining murmur",
+        "music": "solo piano"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 4,
+          "action": "Lead reaches the chair from screen-left and rests a hand on its back",
+          "camera": "arc_right_20deg_stop"
+        },
+        {
+          "start_s": 4,
+          "end_s": 7,
+          "action": "She draws the chair out a few inches and holds it",
+          "camera": "arc_right_20deg_stop"
+        }
+      ],
+      "ledger_delta": {
+        "characters": {
+          "lead": {
+            "expression_state": "waiting"
+          }
+        },
+        "props": {
+          "window_table": {
+            "candles_lit": true
+          }
+        }
+      },
+      "prompt": "9:16. Medium wide, arc right twenty degrees and stop at the chair. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. Candlelight traces the chair back opposite an empty place setting. 0-4s: Lead reaches the chair from screen-left and rests a hand on its back. 4-7s: She draws the chair out a few inches and holds it. Sound: No speech. chair eased on carpet. soft dining murmur. solo piano. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s08",
+      "duration_s": 6,
+      "space": "window_table",
+      "shot_type": "medium_closeup",
+      "camera_move": "extremely_slow_push_in",
+      "action": "looks out window, turns gaze left to entrance, speaks",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "entry_side": null,
+      "exit_side": null,
+      "start_location": "window_seat",
+      "end_location": "window_seat",
+      "visible_objects": [
+        "candle_bokeh",
+        "wine_glass"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "waiting reaction and dialogue",
+      "estimated_cost": 1,
+      "dialogue": "I am here. Do not keep me waiting.",
+      "sound_design": {
+        "speech": "dialogue",
+        "effects": "small inhale before line",
+        "ambience": "soft dining murmur",
+        "music": "solo piano under"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face",
+        "voice_lead_sample"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 2,
+          "action": "Lead turns her gaze from the window toward the entrance on screen-left",
+          "camera": "extremely_slow_push_in"
+        },
+        {
+          "start_s": 2,
+          "end_s": 6,
+          "action": "Lead takes a small breath and says softly [voice_lead_sample], \"I am here. Do not keep me waiting.\"",
+          "camera": "extremely_slow_push_in"
+        }
+      ],
+      "prompt": "9:16. Medium close-up, slow push ending on the eyes. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. Seated at the table, Lead is framed by soft candle bokeh and a wine glass. 0-2s: Lead turns her gaze from the window toward the entrance on screen-left. 2-6s: Lead takes a small breath and says softly [voice_lead_sample], \"I am here. Do not keep me waiting.\" Sound: Spoken line as written. small inhale before line. soft dining murmur. solo piano under. Photorealistic cinematic lighting, one continuous take."
+    },
+    {
+      "shot_id": "s09",
+      "duration_s": 6,
+      "space": "window_table",
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "sits alone facing window, stillness",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "entry_side": null,
+      "exit_side": null,
+      "start_location": "window_seat",
+      "end_location": "window_seat",
+      "visible_objects": [
+        "candlelit_table",
+        "empty_chair_opposite",
+        "city_night"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "wide closing geography",
+      "estimated_cost": 1,
+      "sound_design": {
+        "speech": "no_speech",
+        "effects": "none",
+        "ambience": "room tone",
+        "music": "piano tail, then silence"
+      },
+      "asset_refs": [
+        "char_lead_sheet",
+        "char_lead_face"
+      ],
+      "aspect_ratio": "9:16",
+      "timed_beats": [
+        {
+          "start_s": 0,
+          "end_s": 2.5,
+          "action": "Lead settles her gaze on the window again",
+          "camera": "locked_off"
+        },
+        {
+          "start_s": 2.5,
+          "end_s": 6,
+          "action": "She holds still as the candle reflection drifts across the glass",
+          "camera": "locked_off"
+        }
+      ],
+      "prompt": "9:16. Wide master, locked across the table. Lead [char_lead_sheet] [char_lead_face], same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build. The opposite chair sits empty against the cool city skyline. 0-2.5s: Lead settles her gaze on the window again. 2.5-6s: She holds still as the candle reflection drifts across the glass. Sound: No speech. No effects. room tone. piano tail, then silence. Photorealistic cinematic lighting, one continuous take."
+    }
+  ],
+  "asset_registry": [
+    {
+      "asset_id": "char_lead_sheet",
+      "kind": "image",
+      "notes": "front/three-quarter/profile/back + face close-up, burgundy gown",
+      "path": "assets/char_lead_sheet_v1.png",
+      "role": "character_sheet",
+      "status": "approved",
+      "subject": "lead",
+      "version": 1
+    },
+    {
+      "asset_id": "char_lead_face",
+      "kind": "image",
+      "path": "assets/char_lead_face_v1.png",
+      "role": "character_face",
+      "status": "approved",
+      "subject": "lead",
+      "version": 1
+    },
+    {
+      "asset_id": "scene_dining_plate",
+      "kind": "image",
+      "notes": "empty room, aisle, window table east, no elevator doors",
+      "path": "assets/scene_dining_plate_v1.png",
+      "role": "scene_plate",
+      "status": "approved",
+      "subject": "dining_room",
+      "version": 1
+    },
+    {
+      "asset_id": "prop_candle_table",
+      "kind": "image",
+      "path": "assets/prop_candle_table_v1.png",
+      "role": "prop",
+      "status": "approved",
+      "subject": "window_table",
+      "version": 1
+    },
+    {
+      "asset_id": "voice_lead_sample",
+      "kind": "audio",
+      "notes": "11s clean single speaker; no timbre adjectives in prompts",
+      "path": "assets/voice_lead_sample_v1.wav",
+      "role": "voice_sample",
+      "status": "approved",
+      "subject": "lead",
+      "version": 1
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "type": "object",
+  "required": [
+    "suite_version",
+    "cases_total",
+    "cases_passed",
+    "score_pct",
+    "scoring_scope",
+    "semantic_truth_verified",
+    "artistic_quality_scored",
+    "results"
+  ],
+  "properties": {
+    "suite_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cases_passed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "score_pct": {
+      "type": "number",
+      "minimum": 0
+    },
+    "scoring_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "semantic_truth_verified": {
+      "enum": [
+        false
+      ]
+    },
+    "artistic_quality_scored": {
+      "enum": [
+        false
+      ]
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "case_id",
+          "passed",
+          "score",
+          "validator_errors",
+          "anti_gaming_violations",
+          "causal_violations"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "validator_errors": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "anti_gaming_violations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "causal_violations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "project": {
+    "name": "rainy_last_bus",
+    "genre": "short_drama",
+    "target_duration_s": 35,
+    "aspect_ratio": "9:16"
+  },
+  "shots": [
+    {
+      "shot_id": "s01",
+      "duration_s": 3,
+      "shot_type": "establishing",
+      "camera_move": "dolly_in",
+      "action": "Heavy midnight rain hits an empty Taipei bus shelter under flickering cyan neon",
+      "cut_reason": "Establish rainy night setting and mood",
+      "space": "bus_stop",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_stop",
+      "end_location": "bus_stop",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "lead": "East Asian woman in her late 20s wearing a dark olive trench coat, wet shoulder-length black hair, carrying a clear umbrella"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "soft moody piano",
+        "ambience": "steady rain and distant traffic",
+        "effects": "neon hum"
+      },
+      "production_intent": "motion"
+    },
+    {
+      "shot_id": "s02",
+      "duration_s": 3,
+      "shot_type": "medium",
+      "camera_move": "tracking",
+      "action": "Lead woman runs into frame from left, shakes rainwater off her clear umbrella under the shelter roof",
+      "cut_reason": "Introduce protagonist arriving at stop",
+      "space": "bus_stop",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_stop",
+      "end_location": "bus_stop",
+      "estimated_cost": 0,
+      "dialogue": "拜託，最後一班車還沒走。",
+      "identity_blocks": {
+        "lead": "East Asian woman in her late 20s wearing a dark olive trench coat, wet shoulder-length black hair, carrying a clear umbrella"
+      },
+      "sound_design": {
+        "speech": "dialogue",
+        "music": "soft moody piano",
+        "ambience": "rain on shelter roof",
+        "effects": "umbrella shake"
+      },
+      "production_intent": "motion"
+    },
+    {
+      "shot_id": "s03",
+      "duration_s": 3,
+      "shot_type": "insert",
+      "camera_move": "locked_off",
+      "action": "Digital bus arrival LED sign blinks 23:59 with Last Bus 1 min in amber light while raindrops streak past",
+      "cut_reason": "Establish ticking clock stakes",
+      "space": "bus_stop",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "start_location": "bus_stop",
+      "end_location": "bus_stop",
+      "estimated_cost": 0,
+      "allow_low_motion": true,
+      "low_motion_reason": "LED bus arrival sign insert shot",
+      "identity_blocks": {
+        "sign": "Amber LED bus countdown board reading 23:59"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "soft moody piano",
+        "ambience": "rain",
+        "effects": "electronic blink"
+      },
+      "production_intent": "detail"
+    },
+    {
+      "shot_id": "s04",
+      "duration_s": 3,
+      "shot_type": "close_up",
+      "camera_move": "push_in",
+      "action": "Lead woman checks her damp phone screen, exhales visible mist in the cold night air, then looks left toward the street",
+      "cut_reason": "Show relief and anticipation",
+      "space": "bus_stop",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_stop",
+      "end_location": "bus_stop",
+      "estimated_cost": 0,
+      "chain_from": "s02",
+      "identity_blocks": {
+        "lead": "East Asian woman in her late 20s wearing a dark olive trench coat, wet shoulder-length black hair, carrying a clear umbrella"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "soft moody piano",
+        "ambience": "rain",
+        "effects": "soft sigh"
+      },
+      "production_intent": "performance"
+    },
+    {
+      "shot_id": "s05",
+      "duration_s": 3,
+      "shot_type": "establishing",
+      "camera_move": "pan",
+      "action": "Warm twin headlights pierce the rain-slicked street as the last city bus turns the corner and splashes through a puddle",
+      "cut_reason": "Reveal approaching bus",
+      "space": "bus_stop",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_stop",
+      "end_location": "bus_stop",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "bus": "White and green city night bus with glowing warm interior lights"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "rising strings",
+        "ambience": "rain",
+        "effects": "tire splash and diesel hum"
+      },
+      "production_intent": "motion"
+    },
+    {
+      "shot_id": "s06",
+      "duration_s": 3,
+      "shot_type": "medium",
+      "camera_move": "dolly_in",
+      "action": "Lead woman steps to the curb and raises her right hand to flag the bus as headlights sweep across her olive coat",
+      "cut_reason": "Connect bus arrival to protagonist action",
+      "space": "bus_stop",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_stop",
+      "end_location": "bus_stop",
+      "estimated_cost": 0,
+      "chain_from": "s04",
+      "identity_blocks": {
+        "lead": "East Asian woman in her late 20s wearing a dark olive trench coat, wet shoulder-length black hair, carrying a clear umbrella"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "rising strings",
+        "ambience": "rain",
+        "effects": "air brake hiss"
+      },
+      "production_intent": "motion"
+    },
+    {
+      "shot_id": "s07",
+      "duration_s": 3,
+      "shot_type": "threshold",
+      "camera_move": "handheld",
+      "action": "Bus folding doors hiss open in a cloud of mist; warm golden interior light spills onto the wet asphalt",
+      "cut_reason": "Moment of boarding transition",
+      "space": "bus_door",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_stop",
+      "end_location": "bus_interior",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "bus": "White and green city night bus with glowing warm interior lights"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "warm piano chord",
+        "ambience": "engine idle",
+        "effects": "pneumatic door open"
+      },
+      "production_intent": "motion"
+    },
+    {
+      "shot_id": "s08",
+      "duration_s": 4,
+      "shot_type": "master",
+      "camera_move": "tracking",
+      "action": "Lead woman folds her umbrella, climbs the bus steps, taps her transit card with a beep, and nods to the driver",
+      "cut_reason": "Complete boarding action",
+      "space": "bus_interior",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_interior",
+      "end_location": "bus_interior",
+      "estimated_cost": 0,
+      "dialogue": "謝謝司機大哥。",
+      "identity_blocks": {
+        "lead": "East Asian woman in her late 20s wearing a dark olive trench coat, wet shoulder-length black hair, carrying a clear umbrella"
+      },
+      "sound_design": {
+        "speech": "dialogue",
+        "music": "warm piano",
+        "ambience": "quiet bus cabin",
+        "effects": "transit card beep"
+      },
+      "production_intent": "motion"
+    },
+    {
+      "shot_id": "s09",
+      "duration_s": 3,
+      "shot_type": "medium",
+      "camera_move": "dolly_in",
+      "action": "Lead woman sits by the rain-streaked rear window, places her wet umbrella between her knees, and leans her forehead gently near the glass",
+      "cut_reason": "Emotional decompression inside warm cabin",
+      "space": "bus_interior",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_interior",
+      "end_location": "bus_interior",
+      "estimated_cost": 0,
+      "chain_from": "s08",
+      "identity_blocks": {
+        "lead": "East Asian woman in her late 20s wearing a dark olive trench coat, wet shoulder-length black hair, carrying a clear umbrella"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "gentle resolving piano",
+        "ambience": "soft rain on glass",
+        "effects": "bus doors close"
+      },
+      "production_intent": "performance"
+    },
+    {
+      "shot_id": "s10",
+      "duration_s": 4,
+      "shot_type": "close_up",
+      "camera_move": "tracking",
+      "action": "Outside city neon bokeh glides past the rain-covered window glass, reflecting warm gold and cyan across her quiet smile",
+      "cut_reason": "Visual payoff of relief and journey home",
+      "space": "bus_interior",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "bus_interior",
+      "end_location": "bus_interior",
+      "estimated_cost": 0,
+      "chain_from": "s09",
+      "identity_blocks": {
+        "lead": "East Asian woman in her late 20s wearing a dark olive trench coat, wet shoulder-length black hair, carrying a clear umbrella"
+      },
+      "sound_design": {
+        "speech": "dialogue",
+        "music": "gentle resolving piano",
+        "ambience": "steady bus hum",
+        "effects": "none"
+      },
+      "production_intent": "performance",
+      "dialogue": "再晚，也總有一班車會載你回家。"
+    },
+    {
+      "shot_id": "s11",
+      "duration_s": 3,
+      "shot_type": "establishing",
+      "camera_move": "locked_off",
+      "action": "Red taillights of the last bus pull away down the glossy wet avenue, shrinking into the misty night rain",
+      "cut_reason": "Final closing image",
+      "space": "street",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "start_location": "street",
+      "end_location": "street",
+      "estimated_cost": 0,
+      "identity_blocks": {
+        "bus": "White and green city night bus with glowing warm interior lights"
+      },
+      "sound_design": {
+        "speech": "none",
+        "music": "piano fade out",
+        "ambience": "rain",
+        "effects": "fading engine"
+      },
+      "production_intent": "motion"
+    }
+  ]
+}

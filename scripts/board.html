@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ONYX / Director board</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1240px;padding:28px;background:#111517;color:#f3f0e7;font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header{border-bottom:1px solid #373d40;padding-bottom:16px}
+b,label,small,button,svg text{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.06em}
+b,label{color:#ffac73}small{color:#afbdc0}h1{font-size:clamp(23px,4vw,43px);line-height:1.12;letter-spacing:-.04em;margin:26px 0}
+h2{margin:7px 0;font-size:24px;line-height:1.22}p{margin:9px 0;color:#ced4d3}main{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}
+section,aside{min-width:0;background:#1c2225;border:1px solid #333c40;padding:20px;border-radius:13px}
+svg{width:100%;display:block}button{color:#dce3e3;border:1px solid #455154;background:#242c30;cursor:pointer;padding:10px;border-radius:6px;min-height:40px}
+button:hover,button:focus{border-color:#ffac73}button[aria-pressed=true]{color:#1b1e21;background:#ffac73;border-color:#ffac73}
+#route{display:flex;overflow:auto;gap:8px;margin-bottom:14px}#route button{white-space:nowrap}#strip{display:flex;gap:5px;overflow:auto;padding:6px 0}#strip button{flex:1;min-width:66px;text-align:left;display:grid;gap:6px}
+nav{justify-content:flex-start;margin:18px 0 10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 system-ui;margin:0}
+#qc{padding:5px 9px;background:#313b40;border-radius:5px}#rhythm{margin-top:14px}#beat{border-top:1px solid #39474d;margin-top:14px;padding-top:9px}
+@media(max-width:720px){body{padding:13px}main{grid-template-columns:1fr}section,aside{padding:13px}button{font-size:11px}nav{gap:5px}h1{margin:17px 0}}
+</style>
+<header><b>◩ ONYX / DISCFRAME</b><small id="stats"></small></header>
+<h1 id="title"></h1>
+<div id="route" aria-label="Space order"></div><main><section><div class="row"><label>01 / BLOCKING</label><small id="place"></small></div>
+<svg viewBox="0 0 540 308" role="img" aria-label="Schematic blocking diagram">
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#344044" fill="none"/></pattern>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#85dcc9"/></marker></defs>
+<rect x="1" y="19" width="538" height="270" rx="7" fill="url(#grid)" stroke="#445054"/>
+<path d="M42 145H498" stroke="#ffac73" stroke-dasharray="6 6"/>
+<text x="35" y="134" fill="#ffac73">180°</text>
+<g id="cam"><path d="M270 253L128 78H412Z" fill="#ffa66c" opacity=".13"/><rect x="253" y="242" width="34" height="21" rx="4" fill="#ffac73"/><path d="M258 229H282L270 246Z" fill="#ffac73"/></g>
+<path id="arrow" stroke="#85dcc9" stroke-width="3" marker-end="url(#arr)"/>
+<g id="actors" fill="#85dcc9"></g>
+<text id="axis" x="21" y="278" fill="#dce5e6"></text></svg>
+<div class="row"><small>SCHEMATIC · NOT TO SCALE</small><div><button id="prev" aria-label="Previous shot">←</button> <button id="next" aria-label="Next shot">→</button></div></div></section>
+<aside><div class="row"><label id="number"></label><small id="qc"></small></div><h2 id="kind"></h2>
+<small id="move"></small><p id="action"></p><b>WHY CUT</b><p id="cut"></p><div id="beat"></div></aside></main>
+<section id="rhythm"><div class="row"><label>02 / SHOT RHYTHM</label><small id="time"></small></div>
+<svg viewBox="0 0 900 48" preserveAspectRatio="none" style="height:48px"><polyline id="curve" fill="none" stroke="#85dcc9" stroke-width="2.5"/></svg><div id="strip"></div></section>
+<nav id="tabs"></nav><section><pre id="details"></pre></section>
+<script type="application/json" id="payload">@@DATA@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), put=(id,x)=>$(id).textContent=x, d=JSON.parse($('payload').textContent), shots=d.plan.shots, sum=d.summary;
+let i=0,tab=0;
+const nice=x=>String(x).replace(/_/g,' '),pad=x=>String(x).padStart(2,'0'),dur=shots.map(s=>s.duration_s),total=dur.reduce((a,b)=>a+b,0);
+const names=['Director Replay','Prompt','Validation','Continuity','QC & notes'];
+function button(id,name,fn){const b=document.createElement('button');b.textContent=name;b.onclick=fn;$(id).append(b)}
+function mark(id,n){Array.from($(id).children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===n)))}
+function details(n){
+ tab=n;mark('tabs',tab);const s=shots[i],json=x=>x?JSON.stringify(x,null,2):'Not provided';
+ const warn=sum.has_replay&&!sum.replay_before_verified?'未提供修復前分鏡原文，此為未驗證歷史紀錄\n':'';
+ put('details',[warn+(sum.has_replay?(d.diff.join('\n')||'No changes'):'No previous report')+'\n\n'+shots.map(x=>x.shot_id+'  /  '+x.cut_reason).join('\n'),
+ s.prompt||'Not provided',json(d.report),json({geography:d.geo,ledger:d.ledger,delta:s.ledger_delta}),[json(d.qc.find(x=>x.shot_id===s.shot_id)),d.decisions,d.log].filter(Boolean).join('\n\n')][n]);
+}
+const spaces=d.geo?d.geo.spaces.map(x=>x.id):[...new Set(shots.map(s=>s.space))];
+spaces.forEach((space,n)=>button('route',pad(n+1)+'  '+nice(space),()=>{
+const k=shots.findIndex(s=>s.space===space);if(k>=0)show(k);
+}));
+function show(k){
+ i=(k+shots.length)%shots.length;const s=shots[i],q=d.qc.find(x=>x.shot_id===s.shot_id);
+ mark('route',spaces.indexOf(s.space));put('number',pad(i+1)+' / '+s.shot_id);put('place',nice(s.space));put('kind',nice(s.shot_type));put('move',nice(s.camera_move));put('action',s.action);
+ put('cut',s.cut_reason);put('axis','CAM · '+s.axis_side.slice(0,16));put('qc',q?(q.pass?'PASS ':'FAIL ')+q.weighted_mean:'QC pending');
+ $('qc').style.color=q?(q.pass?'#85dcc9':'#ff837b'):'#afbdc0';
+ $('cam').setAttribute('transform',/north|upper|top/i.test(s.axis_side)?'rotate(180 270 151)':'');
+ const rev=s.screen_direction==='right_to_left',still=s.screen_direction==='static';
+ $('arrow').setAttribute('d',still?'':rev?'M415 113H125':'M125 113H415');
+ $('actors').replaceChildren();
+ const ids=Object.keys(s.identity_blocks||{}).slice(0,5);
+ ids.forEach((id,j)=>{
+ const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ c.setAttribute('cx',270+48*(j-(ids.length-1)/2));c.setAttribute('cy',145);c.setAttribute('r',14);
+ const t=document.createElementNS(c.namespaceURI,'title');t.textContent=id;c.append(t);$('actors').append(c);
+ if(!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches)c.animate([{transform:'translateX('+(rev?72:-72)+'px)'},{transform:'translateX(0)'}],900);
+ });
+ $('beat').replaceChildren();for(const b of s.timed_beats||[]){const p=document.createElement('p');p.textContent=b.start_s+'–'+b.end_s+'s   '+b.action;$('beat').append(p)}
+ put('time',dur.slice(0,i).reduce((a,b)=>a+b,0)+'s / '+total+'s');mark('strip',i);details(tab);
+ const el=$('strip').children[i];$('strip').scrollLeft=el.offsetLeft-$('strip').offsetLeft-30;
+}
+put('title',d.title);put('stats',shots.length+' SHOTS   /   '+sum.errors+' ERRORS   /   '+sum.warnings+' WARNINGS');
+const max=dur.reduce((a,b)=>Math.max(a,b),1);
+$('curve').setAttribute('points',dur.map((x,n)=>[(n+.5)*900/shots.length,45-40*x/max].join(',')).join(' '));
+shots.forEach((s,n)=>button('strip',pad(n+1)+' · '+s.duration_s+'s',()=>show(n)));
+names.forEach((name,n)=>button('tabs',name,()=>details(n)));
+$('prev').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);
+document.onkeydown=e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)};show(0);
+</script></html>

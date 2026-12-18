@@ -1,0 +1,40 @@
+{
+  "spaces": [
+    {
+      "id": "elevator_hall",
+      "forbidden_objects": [
+        "dining_table",
+        "candle"
+      ]
+    },
+    {
+      "id": "corridor",
+      "forbidden_objects": [
+        "dining_table",
+        "elevator_doors"
+      ]
+    },
+    {
+      "id": "restaurant_entrance",
+      "forbidden_objects": [
+        "elevator_doors"
+      ]
+    },
+    {
+      "id": "dining_room",
+      "forbidden_objects": [
+        "elevator_doors"
+      ]
+    },
+    {
+      "id": "window_table",
+      "forbidden_objects": [
+        "elevator_doors"
+      ]
+    }
+  ],
+  "axis": "west_to_east_path",
+  "axis_side": "south",
+  "main_screen_direction": "left_to_right",
+  "floor_plan_ascii": "[elevator_hall] -corridor- [entrance] - [dining_room aisle] - [window_table]  (windows: north wall)"
+}

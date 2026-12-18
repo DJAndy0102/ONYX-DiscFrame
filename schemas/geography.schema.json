@@ -1,0 +1,79 @@
+{
+  "type": "object",
+  "required": [
+    "spaces",
+    "axis_side",
+    "main_screen_direction"
+  ],
+  "properties": {
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "axis_side": {
+      "type": "string",
+      "minLength": 1
+    },
+    "main_screen_direction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "grounding_mode": {
+      "type": "string",
+      "enum": [
+        "real_grounded",
+        "vibe_inspired",
+        "stylized"
+      ]
+    },
+    "real_world_anchor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verified_visual_anchors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "forbidden_drift": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "grounding_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "source"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

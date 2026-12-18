@@ -1,0 +1,253 @@
+{
+  "project": {
+    "name": "restaurant-date-example",
+    "genre": "live_action",
+    "target_duration_s": 55,
+    "budget_ceiling": 20,
+    "max_retries_per_shot": 3,
+    "main_screen_direction": "left_to_right",
+    "axis_side": "south"
+  },
+  "shots": [
+    {
+      "shot_id": "s01",
+      "duration_s": 6,
+      "space": "elevator_hall",
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "steps out of elevator, walks right, pauses",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "elevator_interior",
+      "end_location": "elevator_hall",
+      "visible_objects": [
+        "elevator_doors",
+        "marble_wall",
+        "wall_sconce"
+      ],
+      "space_forbidden_objects": [
+        "dining_table",
+        "candle",
+        "window_seat"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "establish space A and direction",
+      "estimated_cost": 1
+    },
+    {
+      "shot_id": "s02",
+      "duration_s": 6,
+      "space": "corridor",
+      "shot_type": "tracking",
+      "camera_move": "lateral_tracking_right",
+      "action": "walks along corridor toward restaurant light",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "elevator_hall",
+      "end_location": "corridor_end",
+      "visible_objects": [
+        "corridor_wall",
+        "wall_sconce"
+      ],
+      "space_forbidden_objects": [
+        "dining_table",
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "prove distance between spaces",
+      "estimated_cost": 1
+    },
+    {
+      "shot_id": "s03",
+      "duration_s": 6,
+      "space": "restaurant_entrance",
+      "shot_type": "threshold",
+      "camera_move": "slow_push_in_stop",
+      "action": "nods to host, crosses threshold",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "corridor_end",
+      "end_location": "restaurant_entrance",
+      "visible_objects": [
+        "host_stand",
+        "host"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "threshold crossing into new space",
+      "estimated_cost": 1
+    },
+    {
+      "shot_id": "s04",
+      "duration_s": 7,
+      "space": "dining_room",
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "stands at entrance, begins down aisle",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "restaurant_entrance",
+      "end_location": "aisle_start",
+      "visible_objects": [
+        "dining_tables",
+        "aisle",
+        "floor_to_ceiling_windows"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "establish dining room geography",
+      "estimated_cost": 1
+    },
+    {
+      "shot_id": "s05",
+      "duration_s": 7,
+      "space": "dining_room",
+      "shot_type": "tracking",
+      "camera_move": "lateral_tracking_right",
+      "action": "walks aisle between tables toward window",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "aisle_start",
+      "end_location": "window_table_side",
+      "visible_objects": [
+        "dining_tables",
+        "candles",
+        "diners"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "cross the room, foreground depth",
+      "estimated_cost": 1
+    },
+    {
+      "shot_id": "s06",
+      "duration_s": 4,
+      "space": "window_table",
+      "shot_type": "insert",
+      "camera_move": "very_slow_push_in",
+      "action": "empty table for two, nobody seated",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "entry_side": null,
+      "exit_side": null,
+      "start_location": "window_table_side",
+      "end_location": "window_table_side",
+      "visible_objects": [
+        "candlelit_table",
+        "empty_chair",
+        "city_night"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "cut_reason": "destination insert before arrival",
+      "estimated_cost": 1
+    },
+    {
+      "shot_id": "s07",
+      "duration_s": 7,
+      "space": "window_table",
+      "shot_type": "medium_wide",
+      "camera_move": "arc_right_20deg_stop",
+      "action": "arrives, hand on chair, cut to seated",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": null,
+      "start_location": "window_table_side",
+      "end_location": "window_seat",
+      "visible_objects": [
+        "candlelit_table",
+        "empty_chair_opposite"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "arrival and seating geography",
+      "estimated_cost": 1
+    },
+    {
+      "shot_id": "s08",
+      "duration_s": 6,
+      "space": "window_table",
+      "shot_type": "medium_closeup",
+      "camera_move": "extremely_slow_push_in",
+      "action": "looks out window, turns gaze left to entrance, speaks",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "entry_side": null,
+      "exit_side": null,
+      "start_location": "window_seat",
+      "end_location": "window_seat",
+      "visible_objects": [
+        "candle_bokeh",
+        "wine_glass"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "waiting reaction and dialogue",
+      "estimated_cost": 1,
+      "dialogue": "I am here. Do not keep me waiting."
+    },
+    {
+      "shot_id": "s09",
+      "duration_s": 6,
+      "space": "window_table",
+      "shot_type": "master",
+      "camera_move": "locked_off",
+      "action": "sits alone facing window, stillness",
+      "screen_direction": "static",
+      "axis_side": "south",
+      "entry_side": null,
+      "exit_side": null,
+      "start_location": "window_seat",
+      "end_location": "window_seat",
+      "visible_objects": [
+        "candlelit_table",
+        "empty_chair_opposite",
+        "city_night"
+      ],
+      "space_forbidden_objects": [
+        "elevator_doors"
+      ],
+      "identity_blocks": {
+        "lead": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build"
+      },
+      "cut_reason": "wide closing geography",
+      "estimated_cost": 1
+    }
+  ]
+}

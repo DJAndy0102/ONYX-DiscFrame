@@ -1,0 +1,43 @@
+{
+  "model_name": "Wan2.2-TI2V-5B (T2V)",
+  "mode": "t2v",
+  "requires_image": false,
+  "license": "Apache-2.0",
+  "motion_class": "M3_NEURAL_VIDEO",
+  "min_vram_gb": 8,
+  "recommended_vram_gb": 16,
+  "default_fps": 24,
+  "default_resolution": "1280x704",
+  "notes": "Pure text-to-video variant of Wan 2.2 TI2V-5B (omits LoadImage/start_image so shots without a start frame execute cleanly). Automatically switches node 1 to UnetLoaderGGUF when a .gguf model is matched.",
+  "models": [
+    {
+      "name": "wan2.2_ti2v_5B_fp16.safetensors",
+      "directory": "diffusion_models",
+      "approximate_size_gb": 10.0,
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "directory": "text_encoders",
+      "approximate_size_gb": 4.9,
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "wan2.2_vae.safetensors",
+      "directory": "vae",
+      "approximate_size_gb": 1.4,
+      "license": "Apache-2.0"
+    }
+  ],
+  "parameters": {
+    "model_file": {"node_id": "1", "field": "unet_name", "type": "string"},
+    "prompt": {"node_id": "5", "field": "text", "type": "string"},
+    "negative_prompt": {"node_id": "6", "field": "text", "type": "string"},
+    "width": {"node_id": "7", "field": "width", "type": "integer"},
+    "height": {"node_id": "7", "field": "height", "type": "integer"},
+    "frames": {"node_id": "7", "field": "length", "type": "integer"},
+    "seed": {"node_id": "8", "field": "seed", "type": "integer"},
+    "steps": {"node_id": "8", "field": "steps", "type": "integer"},
+    "fps": {"node_id": "10", "field": "fps", "type": "integer"}
+  }
+}

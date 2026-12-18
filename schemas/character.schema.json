@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "onyx-discframe character",
+  "type": "object",
+  "required": [
+    "character_id",
+    "identity_block",
+    "reference_images"
+  ],
+  "properties": {
+    "character_id": {
+      "type": "string"
+    },
+    "identity_block": {
+      "type": "string"
+    },
+    "face": {
+      "type": "string"
+    },
+    "hair": {
+      "type": "string"
+    },
+    "wardrobe": {
+      "type": "string"
+    },
+    "proportions": {
+      "type": "string"
+    },
+    "signature_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reference_images": {
+      "type": "object",
+      "properties": {
+        "anchor_front_full": {
+          "type": "string"
+        },
+        "three_quarter": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "expression_sheet": {
+          "type": "string"
+        }
+      }
+    },
+    "expressions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "continuity_notes": {
+      "type": "string"
+    }
+  }
+}

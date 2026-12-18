@@ -1,0 +1,116 @@
+{
+  "project": {
+    "budget_ceiling": 15,
+    "axis_side": "south",
+    "require_sound_design": true
+  },
+  "asset_registry": [],
+  "shots": [
+    {
+      "shot_id": "s1",
+      "space": "stage",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "stage",
+      "end_location": "stage",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Signal start",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      }
+    },
+    {
+      "shot_id": "s2",
+      "space": "stage",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "stage",
+      "end_location": "stage",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Perform solo",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      },
+      "event_tags": [
+        "ev_perform_solo"
+      ]
+    },
+    {
+      "shot_id": "s3",
+      "space": "stage",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "stage",
+      "end_location": "stage",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Take a bow",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      },
+      "event_tags": [
+        "ev_take_a_bow"
+      ]
+    },
+    {
+      "shot_id": "s4",
+      "space": "stage",
+      "shot_type": "medium",
+      "camera_move": "locked",
+      "screen_direction": "left_to_right",
+      "axis_side": "south",
+      "entry_side": "left",
+      "exit_side": "right",
+      "start_location": "stage",
+      "end_location": "stage",
+      "duration_s": 4,
+      "identity_blocks": {
+        "alice": "alice in navy"
+      },
+      "action": "Lower curtain",
+      "cut_reason": "follow the beat",
+      "estimated_cost": 2,
+      "sound_design": {
+        "speech": "none",
+        "music": "none",
+        "effects": "none",
+        "ambience": "room tone"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "clips": ["shots/s01_v1.mp4", "shots/s02_v1.mp4"],
+  "output": "delivery/film.mp4",
+  "original_gain": 1.0,
+  "audio_tracks": [
+    {"path": "audio/music.wav", "role": "music", "gain": 0.2, "start_s": 0},
+    {"path": "audio/ambience.wav", "role": "ambience", "gain": 0.3, "start_s": 0},
+    {"path": "audio/effect.wav", "role": "effects", "gain": 0.65, "start_s": 1.2},
+    {"path": "audio/dialogue.wav", "role": "dialogue", "gain": 1.0, "start_s": 2.5}
+  ]
+}

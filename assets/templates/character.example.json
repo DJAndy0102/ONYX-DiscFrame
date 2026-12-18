@@ -1,0 +1,22 @@
+{
+  "character_id": "lead",
+  "identity_block": "same photorealistic woman, long dark wavy hair, burgundy satin floor-length gown with high slit, red stiletto heels, slim build",
+  "face": "oval face, defined brows, natural makeup",
+  "hair": "long dark wavy hair over one shoulder",
+  "wardrobe": "burgundy satin floor-length gown, high slit, red stilettos",
+  "proportions": "slim build, long legs, head-to-body ratio ~1:7.5",
+  "signature_items": [],
+  "reference_images": {
+    "anchor_front_full": "characters/lead_anchor.png",
+    "three_quarter": "characters/lead_34.png",
+    "profile": "characters/lead_profile.png",
+    "expression_sheet": "characters/lead_expressions.png"
+  },
+  "expressions": [
+    "neutral",
+    "soft smile",
+    "waiting",
+    "surprised"
+  ],
+  "continuity_notes": "slit side, hair side, and heel color never change"
+}

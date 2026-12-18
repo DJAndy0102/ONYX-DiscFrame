@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "required": [
+    "output",
+    "shots",
+    "errors",
+    "warnings",
+    "has_geography",
+    "has_replay",
+    "has_qc",
+    "replay_before_verified",
+    "bytes"
+  ],
+  "properties": {
+    "output": {
+      "type": "string",
+      "minLength": 1
+    },
+    "shots": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "errors": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "warnings": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "has_geography": {
+      "type": "boolean"
+    },
+    "has_replay": {
+      "type": "boolean"
+    },
+    "has_qc": {
+      "type": "boolean"
+    },
+    "replay_before_verified": {
+      "type": "boolean"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
