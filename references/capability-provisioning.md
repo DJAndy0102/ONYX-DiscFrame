@@ -34,8 +34,8 @@ When `motion_gate_status == "BLOCKED_NO_VIDEO_BACKEND"` (for example, a clean Wi
 No MCP server is required. `scripts/adapters/comfyui_adapter.py` talks strictly to loopback (`127.0.0.1:8188`) using Python's standard library:
 
 ```sh
-python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --check-only
-python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --shot-id s01 --prompt "..." --image plates/s01_start.png --duration 5 --output clips/s01.mp4
+python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --deps-check
+python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --shot-id s01 --prompt "..." --start-image plates/s01_start.png --duration 5 --output clips/s01.mp4
 ```
 
 ### Path B: Local Blender Headless CLI (`M2_3D_RENDER`)

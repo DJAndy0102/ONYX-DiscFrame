@@ -14,7 +14,14 @@
 
 ## 一行啟動
 
-解壓後進入有 SKILL.md 的目錄。安裝 Python 3.10 以上，讓系統能找到 ffmpeg 與 ffprobe。Windows 可將 python 換成 py。無須安裝 pip 套件、提供金鑰或連網。
+先把技能下載到名為 `onyx-discframe` 的資料夾。資料夾名稱必須和 SKILL.md 的 `name` 欄位一致，所以 clone 時請指定資料夾名稱：
+
+```sh
+git clone https://github.com/DJAndy0102/ONYX-DiscFrame.git onyx-discframe
+cd onyx-discframe
+```
+
+若改用 GitHub 的 **Download ZIP**，請把解壓出來的 `ONYX-DiscFrame-main` 資料夾改名為 `onyx-discframe`。安裝 Python 3.10 以上，讓系統能找到 ffmpeg 與 ffprobe。Windows 可將 python 換成 py。無須安裝 pip 套件、提供金鑰或連網。
 
 ```sh
 python scripts/demo.py
@@ -43,7 +50,7 @@ python -m unittest discover -s tests -v
 
 僅需分鏡板可直接執行第一行。使用者或宿主 AI 提供結構化分鏡。實際觀看影片後填入分數，以 `python scripts/qc_score.py scores.json --shotlist plan.json` 檢查。未提供評分時顯示 QC pending。內建 animatic 可離線預演；選用本機轉接器則需另行安裝對應渲染引擎。本套件不附模型權重、付費雲端 API 實作或自動藝術評分。範例素材路徑為示意。
 
-要安裝為 Agent Skill，請將 onyx-discframe 整個資料夾複製到宿主的 skills 目錄。請保留目錄結構，確認授權後再用於正式作品。
+要安裝為 Agent Skill，請將 onyx-discframe 整個資料夾複製到宿主的 skills 目錄。請保留目錄結構，資料夾名稱維持 `onyx-discframe` 以符合技能的 `name`，確認授權後再用於正式作品。
 
 ## V1｜免 MCP 本機真實動態引擎與防投影片閘門
 
@@ -57,7 +64,7 @@ python scripts/probe_env.py
 python scripts/director.py --shotlist examples/aure.json --auto-detect
 
 # 3. 免 MCP 檢查本機 ComfyUI 節點依賴並產出真實動態鏡頭（僅限 127.0.0.1 本機迴路）
-python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --check-only
+python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --deps-check
 
 # 4. 交付前執行防投影片真動態閘門（攔截 M1 靜態圖冒充成片）
 python scripts/core/motion_gate.py --manifest delivery.json --mode film

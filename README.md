@@ -23,7 +23,16 @@ restaurant scene. Look for a misplaced table and a reversed entrance.
 
 ### First run
 
-Extract the ZIP, open the folder containing SKILL.md and run the following
+Download the skill into a folder named `onyx-discframe`. The folder name
+must match the `name` field in SKILL.md, so give it explicitly when cloning:
+
+```sh
+git clone https://github.com/DJAndy0102/ONYX-DiscFrame.git onyx-discframe
+cd onyx-discframe
+```
+
+If you use GitHub's **Download ZIP** instead, rename the extracted
+`ONYX-DiscFrame-main` folder to `onyx-discframe`. Then run the following
 with Python 3.10+ and FFmpeg / ffprobe on PATH. No pip install, API key or
 network connection is needed for the demo.
 
@@ -70,7 +79,8 @@ Use `qc_score.py scores.json --shotlist plan.json` after inspection. Fill
 all applicable ratings and give reasons for allowed N/A values. Reference
 assets in the example describe fictional inputs. The preview needs none
 of those files. To install as an agent skill, copy the whole onyx-discframe
-folder to your host's skills directory, retaining SKILL.md at its root.
+folder to your host's skills directory, retaining SKILL.md at its root and
+keeping the folder name `onyx-discframe` so it matches the skill's `name`.
 
 Read [compatibility](docs/compatibility.md), [benchmark rules](benchmarks/README.md)
 and [source notes](docs/sources-and-licenses.md) before a production run.
@@ -82,7 +92,7 @@ A compatible coding agent with filesystem and command-line access can probe loca
 ```sh
 python scripts/probe_env.py
 python scripts/director.py --shotlist examples/aure.json --auto-detect
-python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --check-only
+python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --deps-check
 python scripts/core/motion_gate.py --manifest delivery.json --mode film
 ```
 
