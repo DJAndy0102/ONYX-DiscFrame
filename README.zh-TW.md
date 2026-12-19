@@ -14,14 +14,14 @@
 
 ## 一行啟動
 
-先把技能下載到名為 `onyx-discframe` 的資料夾。資料夾名稱必須和 SKILL.md 的 `name` 欄位一致。最簡單的方式是從[最新版本](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/latest)下載 `onyx-discframe-v1.0.0.zip`，解壓後就是 `onyx-discframe/` 資料夾。也可以 clone 並指定資料夾名稱：
+先把技能下載到名為 `onyx-discframe` 的資料夾。資料夾名稱必須和 SKILL.md 的 `name` 欄位一致。用 clone 並指定資料夾名稱：
 
 ```sh
 git clone https://github.com/DJAndy0102/ONYX-DiscFrame.git onyx-discframe
 cd onyx-discframe
 ```
 
-若改用 GitHub 的 **Download ZIP**，請把解壓出來的 `ONYX-DiscFrame-main` 資料夾改名為 `onyx-discframe`。安裝 Python 3.10 以上，讓系統能找到 ffmpeg 與 ffprobe。Windows 可將 python 換成 py。無須安裝 pip 套件、提供金鑰或連網。
+若改用 GitHub 的 **Download ZIP**，請把解壓出來的 `ONYX-DiscFrame-main` 資料夾改名為 `onyx-discframe`。若[版本頁面](https://github.com/DJAndy0102/ONYX-DiscFrame/releases)已發布附檔 ZIP，解壓後就是 `onyx-discframe/` 資料夾。安裝 Python 3.10 以上，讓系統能找到 ffmpeg 與 ffprobe。Windows 可將 python 換成 py。無須安裝 pip 套件、提供金鑰或連網。
 
 ```sh
 python scripts/demo.py
