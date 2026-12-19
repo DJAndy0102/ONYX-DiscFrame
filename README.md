@@ -24,7 +24,11 @@ restaurant scene. Look for a misplaced table and a reversed entrance.
 ### First run
 
 Download the skill into a folder named `onyx-discframe`. The folder name
-must match the `name` field in SKILL.md, so give it explicitly when cloning:
+must match the `name` field in SKILL.md. The easiest way is
+`onyx-discframe-v1.0.0.zip` from the
+[latest release](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/latest),
+which extracts to `onyx-discframe/`. Or clone with the folder name given
+explicitly:
 
 ```sh
 git clone https://github.com/DJAndy0102/ONYX-DiscFrame.git onyx-discframe

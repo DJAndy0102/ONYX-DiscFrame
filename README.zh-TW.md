@@ -14,7 +14,7 @@
 
 ## 一行啟動
 
-先把技能下載到名為 `onyx-discframe` 的資料夾。資料夾名稱必須和 SKILL.md 的 `name` 欄位一致，所以 clone 時請指定資料夾名稱：
+先把技能下載到名為 `onyx-discframe` 的資料夾。資料夾名稱必須和 SKILL.md 的 `name` 欄位一致。最簡單的方式是從[最新版本](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/latest)下載 `onyx-discframe-v1.0.0.zip`，解壓後就是 `onyx-discframe/` 資料夾。也可以 clone 並指定資料夾名稱：
 
 ```sh
 git clone https://github.com/DJAndy0102/ONYX-DiscFrame.git onyx-discframe
