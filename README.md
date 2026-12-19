@@ -24,10 +24,7 @@ restaurant scene. Look for a misplaced table and a reversed entrance.
 ### First run
 
 Download the skill into a folder named `onyx-discframe`. The folder name
-must match the `name` field in SKILL.md. The easiest way is
-`onyx-discframe-v1.0.0.zip` from the
-[latest release](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/latest),
-which extracts to `onyx-discframe/`. Or clone with the folder name given
+must match the `name` field in SKILL.md. Clone with the folder name given
 explicitly:
 
 ```sh
@@ -36,7 +33,9 @@ cd onyx-discframe
 ```
 
 If you use GitHub's **Download ZIP** instead, rename the extracted
-`ONYX-DiscFrame-main` folder to `onyx-discframe`. Then run the following
+`ONYX-DiscFrame-main` folder to `onyx-discframe`. A ZIP attached to a
+[release](https://github.com/DJAndy0102/ONYX-DiscFrame/releases), when one
+is published, already extracts to `onyx-discframe/`. Then run the following
 with Python 3.10+ and FFmpeg / ffprobe on PATH. No pip install, API key or
 network connection is needed for the demo.
 
