@@ -1,5 +1,50 @@
 # Test Report — ONYX DiscFrame V1
 
+## V1.0.1 (2026-12-26)
+
+Run on one Windows 11 machine. The cross-platform results are in the
+[`offline-checks` runs](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/workflows/ci.yml)
+of the commit tagged `v1.0.1`.
+
+| Check | Result |
+|---|---|
+| Unit and integration tests, UTF-8, Blender not on `PATH` (as in CI) | 217 run, 0 failed, 2 skipped |
+| Same tests, cp950 console, Blender on `PATH` | 217 run, 2 not passed, 2 skipped |
+| Benchmark self-test | 6/6 traps caught |
+| Motion gate calibration | 7/7 as expected |
+
+The skips are the POSIX file mode test and the symlink test, which this Windows
+account cannot run. The two tests that do not pass on a cp950 machine with
+Blender are in `test_orchestrator_and_content_gate`.
+`test_director_render_end_to_end_and_oom_retry` reads UTF-8 output with the
+console code page. `test_conservative_no_auto_start_comfyui_by_default` expects
+a machine without Blender. Both are assumptions of the tests.
+
+**Rendered for real.** Blender 5.3 with EEVEE and FFmpeg made a 14.5 second,
+four-shot film at 1920x1080 and 24 fps through `director.py --render`. It decodes
+without errors (348 frames), and every shot is `PASS_REAL_MOTION`. A person watched
+the film and accepted it. An unchanged rerun reused all four shots with no
+generation. The delivered bundle passes `motion_gate.py --mode film` in place and
+after a move to another folder.
+
+**Checked with real Blender runs.** Resume after a rejected shot (F1), last frame,
+subtitle timing and a Windows TTS track (F3), refusal of static, pan/zoom and
+static-plus-noise fakes made from a real frame (F4), stopping on a Blender crash
+and on a frozen picture (F5), and the technical and human review states (F6).
+
+**Not verified on a real machine.**
+
+- ComfyUI film rendering. With Wan 2.2 5B on a 16 GB AMD Radeon RX 9060 XT,
+  sampling finished but VAE decoding did not end within the test limits, so no MP4
+  was made. The cause is not known. LTX was not run.
+- Model matching (F2), removal of native audio (F3), and the memory step-down, seed
+  retry and ComfyUI error handling (F5). These have simulated tests only.
+- A long shot that freezes near its end (F4) was checked with a synthetic clip only.
+
+The motion gate does not detect objects that pass through each other. The first
+version of one shot had this fault and passed the gate; it was found by looking at
+the frames.
+
 ## V1.0.0 source corrections (2026-12-26)
 
 GitHub Actions `offline-checks` on the correction branch, commit

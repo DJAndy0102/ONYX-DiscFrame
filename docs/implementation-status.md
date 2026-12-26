@@ -41,6 +41,10 @@ example.
 
 ## Known limits
 
+- ComfyUI film rendering has not passed a real-machine acceptance. The Blender
+  route has.
+- The motion gate does not detect objects that pass through each other. Look at
+  the frames before accepting a film.
 - Character sheets, face and wardrobe references cannot be sent as such: the
   bundled Wan and LTX workflows accept one first frame and nothing else. They
   are reported as unbound in `binding_notice`, not silently dropped. Real

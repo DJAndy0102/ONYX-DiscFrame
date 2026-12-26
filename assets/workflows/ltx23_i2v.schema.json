@@ -5,8 +5,13 @@
   "min_vram_gb": 16,
   "recommended_vram_gb": 24,
   "default_fps": 24,
-  "default_resolution": "1280x720",
-  "notes": "Verify LTX Community License terms for commercial use. Requires ComfyUI native LTX nodes or ComfyUI-LTXVideo.",
+  "default_resolution": "1280x704",
+  "frame_step": 8,
+  "size_multiple": 32,
+  "default_timeout_s": 600,
+  "accepted_formats": ["safetensors", "gguf", "fp8", "int8"],
+  "allowed_model_patterns": ["*ltx-2.3*", "*ltx_2.3*", "*ltx2.3*", "*ltx23*"],
+  "notes": "Official LTX-2.3 distilled baseline: width/height must be multiples of 32 (1280x704), frame length must follow 8n+1 (frame_step=8, e.g. 97 or 121), steps=12, cfg=3.0, sampler=euler/normal. Verify LTX Community License terms for commercial use.",
   "models": [
     {
       "name": "ltx-2.3-22b-distilled.safetensors",

@@ -1,5 +1,19 @@
 # Changelog
 
+## V1.0.1
+
+Local generation preflight, per-shot resume, audio routing, motion checks and the split between technical and human review.
+
+- **F1, approved clips are kept**: a shot that passes stays approved, and a later run reuses it only while its shot data, workflow and model, assets, parameters and gate version are unchanged. Rejected clips are kept apart and cannot enter the film. Shots that share one Blender script share its hash, so editing that script renders all of them again.
+- **F2, model preflight**: local models are matched to the workflow by family, version, scale and format. A missing loader model stops the run before submission. Size, frame step and timeout come from each workflow's schema.
+- **F3, last frame, subtitles and audio**: chained shots start from the real last frame, subtitles follow measured clip lengths, and a clip whose native audio cannot be removed no longer enters a film that has TTS.
+- **F4, motion gate 2.1.0-p0**: samples the whole shot and catches black pictures, partial freezes and static pictures under particles. A declared slow camera move becomes a warning for the reviewer. The same move without a declaration is still refused.
+- **F5, retries by cause**: configuration errors stop without a retry, memory and timeout errors step down, frozen pictures change the seed, and gate disputes go to a person.
+- **F6, technical and human review are separate**: a technical failure cannot be outweighed by high scores. Each film comes with a continuity strip and a blank review sheet, and stays `TECH_PASSED_PENDING_HUMAN` until a person has reviewed it.
+- **Delivered clips are found again**: `delivery_manifest.json` named clips as `clips/001_s01.mp4` although the bundle stores them beside the manifest. The documented `motion_gate.py --manifest` command therefore failed on every film from `director.py --render`. The manifest now names the files as delivered, and the bundle can be moved. Bundles made earlier keep the old names; run the same `--render` command again to publish a new one from the approved clips.
+
+**Known limitation**: ComfyUI rendering has not passed a real-machine acceptance. See the [test report](tests/TEST_REPORT.md).
+
 ## V1
 
 - **Director Core & Storyboard Continuity**: Portable director board with replay, 180-degree scene geography, character lock, timed cuts, weighted QC, shot validation, project resume, immutable atomic builds (`staging_dir` / `commit_bundle_dir`), local FFmpeg assembly, audio mixing, subtitle fallback, and six deterministic benchmark cases.

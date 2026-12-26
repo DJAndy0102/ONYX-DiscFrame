@@ -18,6 +18,17 @@ HARD_FAIL = {"space_fusion_free", "axis_direction", "dialogue_verbatim"}
 PASS_WEIGHTED = 4.5
 NA_CONTEXT = {"dialogue_verbatim": "has_dialogue", "audio_sync": "has_audio"}
 
+TECH_GATES = ("PASS", "FAIL")
+SEMANTIC_REVIEWS = ("SKIPPED_OFFLINE", "ADVISORY_CLEAN", "ADVISORY_FLAGGED")
+ARTISTIC_EVALS = ("PENDING", "APPROVED", "REVISE")
+DELIVERY_STATUSES = ("TECH_FAILED", "TECH_PASSED_PENDING_HUMAN", "ACCEPTED", "REVISE_REQUIRED")
+SEMANTIC_REVIEW_POLICY = "選配離線預留位：未來視覺模型只可提出疑點，不可覆寫 tech_gate 技術結果或自動簽核藝術分數。"
+BLIND_REVIEW_PROMPTS = {
+    "what_character_wants": "角色想什麼？",
+    "when_turning_point_occurs": "何時轉折？",
+    "where_immersion_breaks": "何處出戲？",
+}
+
 
 def text_ok(value):
     return isinstance(value, str) and bool(value.strip())
@@ -60,6 +71,100 @@ def template(shotlist):
     return {"shots": [{"shot_id": sid, "scores": {d: None for d in DIMENSIONS},
                        "context": context_for(s), "na_reasons": {}}
                       for sid, s in shot_index(shotlist).items()]}
+
+
+def review_template(shotlist, reference_paths_by_shot=None, continuity_strip=None):
+    """Build blank human QC review template with 3-tier gate split and blind 3 questions (F6.2 & F6.4)."""
+    base = template(shotlist)
+    ref_map = reference_paths_by_shot or {}
+    rows = []
+    for idx, item in enumerate(base["shots"], 1):
+        sid = item["shot_id"]
+        refs = list(ref_map.get(sid) or [])
+        item["reference_paths"] = refs
+        rows.append({"row": idx, "shot_id": sid, "columns": ["head", "mid", "tail"], "reference_paths": refs})
+    out = {
+        "delivery_status": "TECH_PASSED_PENDING_HUMAN",
+        "tech_gate": "PASS",
+        "semantic_review": "SKIPPED_OFFLINE",
+        "semantic_review_policy": SEMANTIC_REVIEW_POLICY,
+        "artistic_eval": "PENDING",
+        "continuity_strip": continuity_strip,
+        "continuity_strip_rows": rows,
+        "blind_review_prompts": dict(BLIND_REVIEW_PROMPTS),
+        "blind_review_questions": {k: "" for k in BLIND_REVIEW_PROMPTS},
+        "shots": base["shots"],
+    }
+    return out
+
+
+def _is_unfilled_pending_sheet(data):
+    shots = data.get("shots") if isinstance(data, dict) else None
+    if not isinstance(shots, list) or not shots:
+        return False
+    for shot in shots:
+        if not isinstance(shot, dict):
+            return False
+        scores = shot.get("scores")
+        reasons = shot.get("na_reasons") or {}
+        if not isinstance(scores, dict):
+            return False
+        if any(v is not None for v in scores.values()) or bool(reasons):
+            return False
+    return True
+
+
+def evaluate_delivery(data, shotlist=None, tech_gate=None):
+    """Evaluate 3-tier QC split (tech_gate / semantic_review / artistic_eval) -> 4-state delivery_status (F6.1-F6.3).
+
+    Strictly preserves `evaluate()` per-shot minimums and single-shot-fail-blocks-all logic.
+    High aesthetic scores NEVER offset `tech_gate == 'FAIL'`.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("expected a JSON object")
+    tg = str(tech_gate if tech_gate is not None else data.get("tech_gate", "PASS")).strip().upper()
+    if tg not in TECH_GATES:
+        raise ValueError(f"invalid tech_gate {tg!r}; expected one of {TECH_GATES}")
+    sem = str(data.get("semantic_review") or "SKIPPED_OFFLINE").strip().upper()
+    if sem not in SEMANTIC_REVIEWS:
+        raise ValueError(f"invalid semantic_review {sem!r}; expected one of {SEMANTIC_REVIEWS}")
+
+    if _is_unfilled_pending_sheet(data):
+        shot_index(data)
+        if shotlist is not None:
+            planned = shot_index(shotlist)
+            if set(shot_index(data)) != set(planned):
+                raise ValueError("shot set mismatch")
+        artistic_eval = "PENDING"
+        results, failures = [], []
+    else:
+        results, failures = evaluate(data, shotlist)
+        declared_art = str(data.get("artistic_eval") or "").strip().upper()
+        if failures or declared_art == "REVISE":
+            artistic_eval = "REVISE"
+        else:
+            artistic_eval = "APPROVED"
+
+    # Hard rule (F6.2): tech_gate == FAIL is NEVER overridden by semantic_review or high artistic scores
+    if tg == "FAIL":
+        delivery_status = "TECH_FAILED"
+    elif artistic_eval == "PENDING":
+        delivery_status = "TECH_PASSED_PENDING_HUMAN"
+    elif artistic_eval == "APPROVED":
+        delivery_status = "ACCEPTED"
+    else:
+        delivery_status = "REVISE_REQUIRED"
+
+    return {
+        "delivery_status": delivery_status,
+        "tech_gate": tg,
+        "semantic_review": sem,
+        "semantic_review_policy": SEMANTIC_REVIEW_POLICY,
+        "artistic_eval": artistic_eval,
+        "passed": delivery_status == "ACCEPTED",
+        "shots": results,
+        "failed_shots": failures,
+    }
 
 
 def evaluate(data, shotlist=None):
@@ -142,16 +247,19 @@ def main(argv=None):
         if args.shotlist:
             with open(args.shotlist, encoding="utf-8") as fh:
                 plan = json.load(fh)
+        tech_gate_failed = isinstance(data, dict) and str(data.get("tech_gate", "PASS")).strip().upper() == "FAIL"
         results, failures = evaluate(data, plan)
     except (OSError, ValueError) as exc:
         print(f"invalid input: {exc}", file=sys.stderr)
         return 2
+    if tech_gate_failed:
+        print("FAIL tech_gate=FAIL -> delivery_status=TECH_FAILED (cannot be offset by artistic scores)")
     for r in results:
         print(f"{'PASS' if r['pass'] else 'FAIL'} {r['shot_id']}: weighted_mean={r['weighted_mean']}")
         for problem in r["problems"]:
             print(f"  - {problem}")
     print(f"{len(results) - len(failures)}/{len(results)} shot(s) pass")
-    return 1 if failures else 0
+    return 1 if (failures or tech_gate_failed) else 0
 
 
 if __name__ == "__main__":
