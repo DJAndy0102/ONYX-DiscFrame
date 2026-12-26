@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import sys
 import tempfile
@@ -260,7 +261,7 @@ class BlenderFallbackTests(CoreDefectCase):
         cli, calls = self.engine("blender", ["real"])
         plan = {"shots": [full_shot()]}
         renamed = self.work / "totally_my_scene.py"
-        renamed.write_bytes((WORKFLOWS / "blender_shot_template.py").read_bytes().replace(b"\r", b"").replace(b"\n", b"\r\n"))
+        renamed.write_bytes((WORKFLOWS / "blender_shot_template.py").read_bytes().replace(b"\n", b"\r\n"))
         for script in (None, renamed):
             res = self.produce(plan, self.probe(blender=cli), blender_script=script)
             self.assertFalse(res["ok"])
@@ -268,6 +269,51 @@ class BlenderFallbackTests(CoreDefectCase):
             self.assertIn("--blender-script", res["user_notice"])
         self.assertEqual(calls(), [], "a demo that cannot be delivered should not be rendered")
         self.assertFalse((self.work / "film").exists())
+
+    def template_copies(self):
+        """The bundled template as other editors, checkouts and tools may save it: the same program."""
+        lf = (WORKFLOWS / "blender_shot_template.py").read_bytes().replace(b"\r", b"")
+        return {
+            "lf": lf,
+            "crlf": lf.replace(b"\n", b"\r\n"),
+            "crlf_twice": lf.replace(b"\n", b"\r\r\n"),
+            "bom": b"\xef\xbb\xbf" + lf,
+            "comment": b"# my own film\r\n" + lf.replace(b"\n", b"\r\n"),
+            "layout": lf.replace(b"\n\n", b"\n\n\n") + b"\n\n",
+            "docstring": b'"""My scene."""\n' + lf.split(b'"""', 2)[2],
+        }
+
+    def test_resaved_copies_of_the_template_are_still_the_demo(self):
+        cli, calls = self.engine("blender", ["real"])
+        for name, data in self.template_copies().items():
+            with self.subTest(copy=name):
+                script = self.work / f"scene_{name}.py"
+                script.write_bytes(data)
+                res = self.produce({"shots": [full_shot()]}, self.probe(blender=cli), blender_script=script)
+                self.assertFalse(res["ok"])
+                self.assertEqual(res["status"], "PREVIZ_TEMPLATE_NOT_FILM")
+        self.assertEqual(calls(), [])
+
+    def test_scene_adapted_from_the_template_is_delivered(self):
+        cli, calls = self.engine("blender", ["real"])
+        lf = self.template_copies()["lf"]
+        adapted = lf.replace(b"primitive_plane_add(size=40", b"primitive_plane_add(size=60")
+        self.assertNotEqual(adapted, lf)
+        for name, data in (("lf", adapted), ("crlf", adapted.replace(b"\n", b"\r\n"))):
+            with self.subTest(copy=name):
+                script = self.work / f"adapted_{name}.py"
+                script.write_bytes(data)
+                res = self.produce({"shots": [full_shot()]}, self.probe(blender=cli), blender_script=script)
+                self.assertEqual(res["status"], "FILM_DELIVERED", res)
+                shutil.rmtree(self.work / "film")
+        self.assertEqual(len(calls()), 2)
+
+    def test_unreadable_python_is_not_taken_for_the_demo(self):
+        for name, data in (("syntax", b"def broken(:\n"), ("nul", b"a = 1\0\n"), ("empty", b"")):
+            with self.subTest(copy=name):
+                script = self.work / f"{name}.py"
+                script.write_bytes(data)
+                self.assertFalse(shot_binding.is_same_script(script, WORKFLOWS / "blender_shot_template.py"))
 
     def test_motion_gate_rejects_a_demo_clip_even_when_it_moves(self):
         manifest = {"shots": [{

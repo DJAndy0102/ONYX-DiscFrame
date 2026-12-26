@@ -2,7 +2,7 @@
 import copy
 from concurrent.futures import ThreadPoolExecutor
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import shutil
 import subprocess
 import sys
@@ -13,7 +13,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 S=ROOT/'scripts'
 sys.path.insert(0,str(S))
-from core import atomic
+from core import atomic, paths
 from core.paths import safe_rel_path
 from core.policy import BudgetLedger
 from core.validation import read_json,check,canonical_json_dumps
@@ -87,6 +87,17 @@ class Release(unittest.TestCase):
         for raw in ('../x','x\x7f','a:b','/x','..\\x','a/COM1.txt','x.','a\n'):
             with self.assertRaises(ValueError):
                 safe_rel_path(self.base,raw)
+
+    def test_extended_windows_prefix_is_the_same_folder(self):
+        # resolve() keeps the prefix when another process removes the folder during the check.
+        extended, unc = '\\\\?\\', '\\\\?\\UNC\\'
+        cases = [(r'C:\w\demo', r'C:\w', True), (extended+r'C:\w\demo', r'C:\w', True),
+                 (r'C:\w\demo', extended+r'C:\w', True), (unc+r'nas\w\demo', '\\\\'+r'nas\w', True),
+                 (extended+r'C:\w2\demo', r'C:\w', False), (extended+r'D:\w\demo', r'C:\w', False),
+                 (extended+r'C:\outside', r'C:\w', False), (unc+r'other\w\demo', '\\\\'+r'nas\w', False)]
+        for path, base, inside in cases:
+            with self.subTest(path=path, base=base):
+                self.assertEqual(paths._inside(PureWindowsPath(path), PureWindowsPath(base)), inside)
 
     def test_symlink(self):
         try:

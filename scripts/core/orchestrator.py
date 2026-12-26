@@ -337,7 +337,7 @@ def render_shot_with_fallback(
     script_src = blender_script or demo_blender
     blender_ready = bool(allow_blender_fallback and blender.get("installed") and script_src.is_file())
     blender_is_demo = blender_ready and any(
-        shot_binding.is_same_text(script_src, t) for t in (demo_blender, BUNDLED_BLENDER_TEMPLATE)
+        shot_binding.is_same_script(script_src, t) for t in (demo_blender, BUNDLED_BLENDER_TEMPLATE)
     )
     # Hold one generation back only for a Blender script that can really deliver this film.
     reserve = 1 if blender_ready and not blender_is_demo and budget.cap > 1 else 0

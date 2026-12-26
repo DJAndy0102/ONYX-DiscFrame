@@ -219,8 +219,8 @@ class VideoBackendsAndMotionGateTests(unittest.TestCase):
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
-        self.addCleanup(server.shutdown)
         self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)  # Runs first: stop the loop, then close its socket.
 
         url = f"http://127.0.0.1:{port}"
         # 1. probe_env detects live loopback ComfyUI server + live models + VRAM
