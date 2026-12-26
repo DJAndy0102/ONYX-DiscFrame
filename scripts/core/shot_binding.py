@@ -5,6 +5,7 @@ generation cap, so the planner, the orchestrator and Motion Gate cannot drift
 apart. Anything a shot declares but an engine cannot take is reported, never
 dropped in silence. Standard library only.
 """
+import ast
 import json
 from pathlib import Path
 import re
@@ -309,6 +310,30 @@ def inject_html_context(html: str, context: dict) -> str:
     doctype = re.match(r"\s*<!doctype[^>]*>", html, re.IGNORECASE)
     cut = doctype.end() if doctype else 0
     return html[:cut] + tag + html[cut:]
+
+
+def _program(source: bytes) -> str | None:
+    """What a Python file does, without its line endings, comments, layout or docstrings."""
+    try:
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(getattr(node, "body", None), list):
+                node.body = [s for s in node.body
+                             if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
+        return ast.dump(tree)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+
+
+def is_same_script(a: Path, b: Path) -> bool:
+    """True when two Python scripts would run the same program, however each file was saved."""
+    if is_same_text(a, b):
+        return True
+    try:
+        first, second = _program(a.read_bytes()), _program(b.read_bytes())
+    except OSError:
+        return False
+    return first is not None and first == second
 
 
 def is_same_text(a: Path, b: Path) -> bool:
