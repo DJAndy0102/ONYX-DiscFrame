@@ -41,6 +41,14 @@ If HyperFrames is not installed, any coding agent can render `assets/workflows/h
 2. Loop `frame = 0 .. total_frames - 1`: evaluate `window.__ONYX_SEEK__(frame / fps)`, capture PNG frame.
 3. Pipe frames to FFmpeg (`ffmpeg -y -framerate 24 -i frame_%05d.png -c:v libx264 -pix_fmt yuv420p shot.mp4`, or use the OS hardware encoder from `references/os-native-media-guide.md`).
 
+### Reading the shot plan
+
+`director.py --render` copies each graphic shot's own composition and injects
+the shot as `window.__ONYX_SHOT__` (action, dialogue, duration, timed
+beats and the other shot fields). Set `html_entry` on the shot, relative to the project. A missing
+`html_entry` file is an error. A shot without one uses the bundled demo page,
+which is previz only and is refused as film.
+
 ---
 
 ## 3. Quality Guardrails & Motion Gate Compliance

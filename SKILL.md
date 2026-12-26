@@ -128,7 +128,9 @@ file; it is also the resume point (see `references/resume-and-versioning.md`).
    and Blender headless CLI.
    - If ComfyUI (`M3_NEURAL_VIDEO`) or Blender (`M2_3D_RENDER`) is ready, wire
      `scripts/adapters/comfyui_adapter.py` or `scripts/adapters/blender_adapter.py`
-     directly (or pass `--auto-detect` to `scripts/director.py`).
+     directly (or pass `--auto-detect` to `scripts/director.py`). Film shots in
+     Blender need a scene script written for this plan (`--blender-script`);
+     the bundled template is previz only and is refused as film.
    - If GPU hardware exists but ComfyUI is stopped or models are missing,
      report exact hardware, model size, and license and ask approval to start
      or download (`references/capability-provisioning.md`).
@@ -180,7 +182,9 @@ file; it is also the resume point (see `references/resume-and-versioning.md`).
    Inspect actual media independently. Check face/wardrobe drift, space fusion,
    direction flips, hands/props, camera errors, unfinished action, audio.
    Retry ladder: at most three generation attempts total per shot (initial
-   included), and never exceed a lower approved budget.
+   included, all engines together), and never exceed a lower approved budget.
+   `director.py --render` enforces this and honours a lower
+   `max_retries_per_shot`.
 8. **Edit and sound** (`references/editing-and-sound.md`): assemble in shot
    order (`scripts/assemble.py`; ffmpeg + ffprobe, local trusted assets).
    Preserve native audio; use manifest `audio_tracks` for timed music, ambience,

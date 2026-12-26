@@ -37,10 +37,12 @@
 2. Change exactly one variable: shorten action, lock camera, strengthen
    reference binding, simplify background.
 3. Split into two shots, or route around with insert/cutaway/reaction.
-4. Still frame + slow push-in fallback.
+4. Still frame + slow push-in, for a preview only. The film motion gate
+   rejects it.
 
-These are alternatives, not four additional attempts. Split shots do not
-reset the original shot budget. Use fallback only within authorized remaining
+These are alternatives, not four additional attempts. The three attempts
+are shared by every engine tried. Split shots do not reset the original
+shot budget. Use fallback only within authorized remaining
 resources.
 
 Log every failure class in QC_LOG.md; recurring classes become explicit QC

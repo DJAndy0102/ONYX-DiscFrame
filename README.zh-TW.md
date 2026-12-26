@@ -87,11 +87,11 @@ python scripts/validate_shotlist.py examples/rainy_last_bus.json
 
 - **雲端 AI 影片 API（Veo / Kling / Runway / Luma / Hailuo / Seedance / Sora）**：先跑分鏡與首幀定妝（Stills-First Gate）並用 `director.py --remaining <預算>` 控費，再把 API 回傳片段交由技能包驗動態、混音配字幕與 `--replace` 局部重剪。
 - **本機 ComfyUI（`M3_NEURAL_VIDEO`）**：透過 `127.0.0.1:8188` 全自動上傳首幀、採 `VAEDecodeTiled` 與 AMD `--fp16-vae`、爆顯存自動降階重試（`4n+1`）與 `chain_from` 末幀銜接。
-- **Blender 載入真實 3D 資產（`M2_3D_RENDER`）**：在 Blender 鏡頭腳本中重用合法授權的角色、道具與場景資產。`--asset-glb` / `--asset-fbx` 是內附 Blender 範本的參數；`.blend` 資產可由自訂腳本載入。使用 `director.py --render ... --blender-script ...` 調度渲染。資產重用有助於角色與產品一致性，但不能保證完全一致。
+- **Blender 載入真實 3D 資產（`M2_3D_RENDER`）**：在 Blender 鏡頭腳本中重用合法授權的角色、道具與場景資產。`--asset-glb` / `--asset-fbx` 是內附 Blender 範本的參數；`.blend` 資產可由自訂腳本載入。使用 `director.py --render ... --blender-script ...` 調度渲染，每一鏡的分鏡資料會經 `ONYX_SHOT_CONTEXT` 交給你的腳本。沒有提供 `--blender-script` 時，內附範本只供預演，不會被當成正式成片交付。資產重用有助於角色與產品一致性，但不能保證完全一致。
 - **混血多引擎與動態圖形**：同一份 `shotlist.json` 可依 `production_intent` 混剪人物演技鏡、3D 產品鏡與 `HyperFrames` / Remotion 字卡動效鏡，並支援外部錄音室配音／音效 WAV 混音與母帶輸出審查。
 
 ## 發布驗收與限制
 
-離線 CI 已驗證 Windows、Ubuntu、macOS（Python 3.10～3.13）與 Debian 12，共 13 個 Job。詳見[驗收紀錄](tests/TEST_REPORT.md)的各平台跳過項目及測試範圍。實際 GPU、驅動、模型、外部服務及藝術品質仍須針對專案驗證。本套件不內附真人級演員、動畫資產或外部生成引擎；上方 GIF 是節奏預演及獨立示意動畫，不是一鍵電影品質評測。
+離線 CI 已驗證 Windows、Ubuntu、macOS（Python 3.10～3.13）與 Debian 12，共 13 個 Job。詳見[驗收紀錄](tests/TEST_REPORT.md)的各平台跳過項目及測試範圍。V1.0.0 發布後的原始碼修正列於[更新紀錄](CHANGELOG.md)。實際 GPU、驅動、模型、外部服務及藝術品質仍須針對專案驗證。本套件不內附真人級演員、動畫資產或外部生成引擎；上方 GIF 是節奏預演及獨立示意動畫，不是一鍵電影品質評測。
 
 完整四步 SOP 與母帶交付審查清單見 [製片路線、外部串接與輸出審查指南](references/production-routes-and-integrations.md)。
