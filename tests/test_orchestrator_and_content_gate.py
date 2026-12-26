@@ -351,8 +351,8 @@ class V1EndToEndOrchestratorTests(unittest.TestCase):
         srv = HTTPServer(("127.0.0.1", 0), Handler)
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
-        self.addCleanup(srv.shutdown)
         self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)  # Runs first: stop the loop, then close its socket.
         return f"http://127.0.0.1:{srv.server_address[1]}", state
 
     def test_director_render_end_to_end_and_oom_retry(self):

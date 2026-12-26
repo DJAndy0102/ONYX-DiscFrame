@@ -12,8 +12,32 @@ def reserved(part):
     return PureWindowsPath(part).is_reserved()
 
 
+def _plain_form(text):
+    """The ordinary spelling of an extended Windows path, or the text unchanged if none is equivalent."""
+    if not text.startswith('\\\\?\\'):
+        return text
+    plain = '\\\\' + text[8:] if text.startswith('\\\\?\\UNC\\') else text[4:]
+    names = PureWindowsPath(plain).parts[1:]
+    if len(plain) >= 248 or any(n.endswith((' ', '.')) or reserved(n) for n in names):
+        return text
+    return plain
+
+
+def _resolve(path):
+    """Path.resolve() with one spelling per folder.
+
+    On Windows resolve() leaves the extended prefix on when the folder is removed
+    during the call, so a folder inside the base would look like an outside one.
+    """
+    for _ in range(10):
+        real = Path(path).resolve()
+        if '\\$Extend\\$Deleted\\' not in str(real):
+            break  # Otherwise this names the removed folder itself; look again at what the path is now.
+    return real if str(path).startswith('\\\\?\\') else Path(_plain_form(str(real)))
+
+
 def safe_rel_path(base_dir, raw, *, allow_exts=None):
-    base = Path(base_dir).resolve()
+    base = _resolve(base_dir)
     if (not isinstance(raw, str) or not raw.strip() or ':' in raw
             or any(unicodedata.category(c) == 'Cc' for c in raw)
             or PureWindowsPath(raw).anchor):
@@ -25,7 +49,7 @@ def safe_rel_path(base_dir, raw, *, allow_exts=None):
     for part in path.parts:
         current /= part
         if (part.endswith((' ', '.')) or reserved(part)
-                or current.is_symlink() or not current.resolve().is_relative_to(base)):
+                or current.is_symlink() or not _resolve(current).is_relative_to(base)):
             raise ValueError('PATH_ESCAPE')
     if allow_exts and current.suffix.lower() not in allow_exts:
         raise ValueError('BAD_EXTENSION')
@@ -33,7 +57,7 @@ def safe_rel_path(base_dir, raw, *, allow_exts=None):
 
 
 def to_posix_rel(base_dir, path):
-    return Path(path).resolve().relative_to(Path(base_dir).resolve()).as_posix()
+    return _resolve(path).relative_to(_resolve(base_dir)).as_posix()
 
 
 def primary(args, name='shotlist'):

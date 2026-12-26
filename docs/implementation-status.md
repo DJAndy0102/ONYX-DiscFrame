@@ -50,11 +50,9 @@ example.
   authored `prompt` that describes the whole shot is copied to every part.
 - A custom Blender script is trusted to use the shot data. The run only detects
   scripts that produce identical pictures for different shots.
-- On Windows, several first-time runs that write to the same new folder at the
-  same moment can end with a false `PATH_ESCAPE` in one of them. Path resolution
-  can return an extended `\\?\` form when another run removes the folder during
-  the check. Nothing is written or overwritten; run the command again. The path
-  check is unchanged since the original V1.0.0 source.
+- The bundled Blender demo is recognised by its program. A copy that is only
+  resaved, commented or reformatted is still previz. A copy whose code or values
+  were changed counts as a custom script, and the checks above apply to it.
 
 See [the test report](../tests/TEST_REPORT.md) and
 [compatibility](compatibility.md) for verified scope.
