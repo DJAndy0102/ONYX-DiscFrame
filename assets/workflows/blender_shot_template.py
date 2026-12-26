@@ -12,11 +12,16 @@ Design rules:
   For human characters, supply a legally licensed rigged `.glb` or `.fbx` via `--asset-glb`
   or `--asset-fbx`. Without an external asset, this template renders an architectural/prop
   camera-and-lighting previz with an animated vehicle/beacon prop along the screen axis.
+- Reads the formal shot from the JSON file named by ONYX_SHOT_CONTEXT (written by the adapter) or from
+  `--shotlist`: shot_type sets the lens, camera_move the camera path, screen_direction the travel.
+- Still a previz: the set and the prop are generic, so the orchestrator never delivers this file's
+  output as a finished film. Pass your own scene with `--blender-script` for that.
 - Supports `--png-sequence` with `use_overwrite = False` for crash-safe frame-by-frame resume.
 """
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import sys
 
@@ -29,6 +34,14 @@ ASPECT_RES = {
     "1:1": (768, 768),
     "2.39:1": (1280, 536),
 }
+
+
+LENS_MM = {
+    "extremewide": 18.0, "wide": 24.0, "establishing": 24.0, "master": 24.0, "full": 28.0,
+    "mediumwide": 32.0, "medium": 40.0, "overtheshoulder": 50.0, "mediumcloseup": 65.0,
+    "closeup": 85.0, "insert": 85.0, "extremecloseup": 100.0,
+}
+PROMPT_FIELDS = ("action", "space", "lighting", "camera_motion", "visual_prompt")
 
 
 def parse_args():
@@ -49,20 +62,41 @@ def parse_args():
     return p.parse_args(extra)
 
 
-def _load_shot_context(args) -> dict:
-    ctx = {"prompt": args.prompt, "lens_mm": 35.0, "is_night": "night" in args.prompt.lower() or "雨" in args.prompt}
+def _load_shot(args) -> dict:
+    """Return the formal shot record, or an empty dict when the script runs on its own."""
+    context = os.environ.get("ONYX_SHOT_CONTEXT")
+    if context and Path(context).is_file():
+        return json.loads(Path(context).read_text(encoding="utf-8"))
     if args.shotlist and Path(args.shotlist).is_file():
-        try:
-            plan = json.loads(Path(args.shotlist).read_text(encoding="utf-8"))
-            shot = next((s for s in plan.get("shots", []) if s.get("shot_id") == args.shot_id), None)
-            if shot:
-                text = " ".join(str(shot.get(k) or "") for k in ("action", "lighting", "camera_motion", "visual_prompt"))
-                if text.strip():
-                    ctx["prompt"] = text
-                    ctx["is_night"] = any(k in text.lower() for k in ("night", "rain", "neon", "雨", "夜"))
-        except (OSError, json.JSONDecodeError):
-            pass
-    return ctx
+        plan = json.loads(Path(args.shotlist).read_text(encoding="utf-8"))
+        return next((s for s in plan.get("shots", []) if s.get("shot_id") == args.shot_id), {})
+    return {}
+
+
+def _load_shot_context(args) -> dict:
+    shot = _load_shot(args)
+    text = " ".join([str(shot.get(k) or "").replace("_", " ") for k in PROMPT_FIELDS] + [args.prompt])
+    return {
+        "prompt": text.strip(),
+        "is_night": any(k in text.lower() for k in ("night", "rain", "neon", "雨", "夜")),
+        "lens_mm": LENS_MM.get(str(shot.get("shot_type") or "").lower().replace("_", ""), 35.0),
+        "travel": -1.0 if shot.get("screen_direction") == "right_to_left" else 1.0,
+        "camera_path": _camera_path(str(shot.get("camera_move") or shot.get("camera_motion") or "")),
+    }
+
+
+def _camera_path(move: str) -> tuple[tuple, tuple]:
+    """Start and end camera positions, always on the y < 0 side of the axis."""
+    move = move.lower().replace("_", " ").replace("-", " ")
+    if any(k in move for k in ("locked", "static", "fixed")):
+        return (0.0, -7.5, 2.0), (0.0, -7.5, 2.0)
+    if any(k in move for k in ("push in", "dolly in", "zoom in")):
+        return (0.0, -9.5, 2.2), (0.0, -5.0, 1.8)
+    if any(k in move for k in ("pull out", "pull back", "dolly out", "zoom out")):
+        return (0.0, -5.0, 1.8), (0.0, -9.5, 2.2)
+    if "left" in move:
+        return (3.6, -5.0, 1.9), (-4.8, -6.2, 2.1)
+    return (-4.8, -6.2, 2.1), (3.6, -5.0, 1.9)
 
 
 def _pick_render_engine(scene, requested: str) -> None:
@@ -171,6 +205,8 @@ def main():
         scene.render.use_placeholder = True
         scene.render.filepath = str(frames_dir / "frame_")
     else:
+        if hasattr(scene.render.image_settings, "media_type"):
+            scene.render.image_settings.media_type = "VIDEO"  # Blender 5 offers FFMPEG only for video output.
         scene.render.image_settings.file_format = "FFMPEG"
         scene.render.ffmpeg.format = "MPEG4"
         scene.render.ffmpeg.codec = "H264"
@@ -209,8 +245,9 @@ def main():
     base_z = subject.location.z
     for f in range(1, total_frames + 1, 6):
         t = (f - 1) / max(1, total_frames - 1)
-        subject.location = (-4.0 + 8.0 * t, 0.2 * math.sin(t * math.pi * 2.0), base_z)
-        subject.rotation_euler = (0.0, 0.0, 0.08 * math.sin(t * math.pi * 2.0))
+        subject.location = (ctx["travel"] * (-4.0 + 8.0 * t), 0.2 * math.sin(t * math.pi * 2.0), base_z)
+        heading = 0.0 if ctx["travel"] > 0 else math.pi
+        subject.rotation_euler = (0.0, 0.0, heading + 0.08 * math.sin(t * math.pi * 2.0))
         subject.keyframe_insert(data_path="location", frame=f)
         subject.keyframe_insert(data_path="rotation_euler", frame=f)
 
@@ -226,8 +263,9 @@ def main():
     rim.data.energy = 900
     rim.data.color = (1.0, 0.55, 0.3)
 
-    # Tracking camera (respects 180-degree half-plane y < 0)
-    bpy.ops.object.camera_add(location=(-4.8, -6.2, 2.1))
+    # Camera aims at the subject (respects 180-degree half-plane y < 0)
+    cam_start, cam_end = ctx["camera_path"]
+    bpy.ops.object.camera_add(location=cam_start)
     cam = bpy.context.active_object
     cam.data.lens = ctx["lens_mm"]
     cam.data.dof.use_dof = True
@@ -239,9 +277,9 @@ def main():
     track.up_axis = "UP_Y"
     scene.camera = cam
 
-    cam.location = (-4.8, -6.2, 2.1)
+    cam.location = cam_start
     cam.keyframe_insert(data_path="location", frame=1)
-    cam.location = (3.6, -5.0, 1.9)
+    cam.location = cam_end
     cam.keyframe_insert(data_path="location", frame=total_frames)
 
     bpy.ops.render.render(animation=True)

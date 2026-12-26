@@ -790,10 +790,6 @@ class V1NativeMediaAndHyperFramesTests(unittest.TestCase):
             self.assertIn(token, hf_src)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_audio_pipeline_generates_honest_srt_and_ducked_bgm_tracks(self):
         from core import audio_pipeline
         with tempfile.TemporaryDirectory() as td:
@@ -802,6 +798,7 @@ if __name__ == "__main__":
             _ffmpeg("-f", "lavfi", "-i", "sine=frequency=220:duration=2", "-ar", "48000", "-ac", "2", str(bgm))
 
             def fake_tts(text, out_wav, voice=None):
+                out_wav.parent.mkdir(parents=True, exist_ok=True)
                 _ffmpeg("-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-ar", "48000", "-ac", "2", str(out_wav))
                 return {"ok": True, "backend": "mock_tts", "path": str(out_wav)}
 
@@ -828,6 +825,7 @@ if __name__ == "__main__":
             srt_text = srt_path.read_text(encoding="utf-8")
             self.assertIn("最後一班車快開了。", srt_text)
             self.assertIn("00:00:02,", srt_text)
+
 
 class V1RealMachineHardeningTests(unittest.TestCase):
     """Regression tests for V1 real-machine hardening fixes."""
@@ -1017,3 +1015,7 @@ class V1RealMachineHardeningTests(unittest.TestCase):
         data = json.loads((ROOT / "examples/rainy_last_bus.json").read_text(encoding="utf-8"))
         self.assertEqual(len(data["shots"]), 11)
         self.assertEqual(sum(s["duration_s"] for s in data["shots"]), 35)
+
+
+if __name__ == "__main__":
+    unittest.main()

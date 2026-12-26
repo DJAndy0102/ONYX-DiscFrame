@@ -24,7 +24,7 @@ When `motion_gate_status == "BLOCKED_NO_VIDEO_BACKEND"` (for example, a clean Wi
 1. **Report the detected hardware in 1 plain sentence** (e.g. "Detected NVIDIA RTX 3070 8GB, no local video engine or weights installed yet").
 2. **Present the `minimal_run_plans` returned by `probe_env.py` as 2–3 clear choices** (showing exact download size, cost, license, and expected speed):
    - **Plan A (Minimal Local AI Video — only when a discrete NVIDIA/AMD GPU is detected)**: Install ComfyUI Portable (or WanGP) + **Wan 2.2 TI2V-5B Q4_K_M** (~6.1 GB total, Apache-2.0, $0). On 8GB NVIDIA cards expect 480p–720p (~2–3 min per 5s shot); on 16GB AMD RX 9060 XT use ROCm 7.2 / WSL2 at 720p.
-   - **Plan B (Lightweight Local 3D Engine — works on ANY PC including CPU-only)**: Install **Blender** (~350 MB, `winget install BlenderFoundation.Blender`) to immediately unlock `M2_3D_RENDER` real 3D camera, lighting, and skeletal animation without multi-GB AI downloads.
+   - **Plan B (Lightweight Local 3D Engine — works on ANY PC including CPU-only)**: Install **Blender** (~350 MB, `winget install BlenderFoundation.Blender`) to immediately unlock `M2_3D_RENDER` real 3D camera, lighting, and skeletal animation without multi-GB AI downloads. Film shots also need a Blender scene script written for the plan; the bundled template only makes previz.
    - **Plan C (Zero Local Install — Cloud)**: Use free cloud GPU (Kaggle 30h/wk / Colab T4) or an authorized cloud video API for 720p–1080p `M3_NEURAL_VIDEO`.
 3. **Wait for the user to pick one plan**, then execute setup/provisioning autonomously (within host permissions) — OR only output an `M1` storyboard/timing preview if the user explicitly asks for preview-only.
 
@@ -42,6 +42,7 @@ python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2
 ```sh
 python scripts/adapters/blender_adapter.py --script assets/workflows/blender_shot_template.py --shot-id s01 --duration 4 --aspect 16:9 --output clips/s01.mp4
 ```
+This command makes a previz clip. `motion_gate.py --mode film` refuses clips recorded as `previz_only`.
 
 ## Step 4 — Mandatory Motion Gate before delivery
 

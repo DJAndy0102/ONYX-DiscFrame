@@ -22,5 +22,34 @@ GPU rendering and external integrations depend on installed engines, assets,
 drivers and project-level acceptance. The AURE animation is a separate Canvas
 example.
 
+## Film rendering behaviour
+
+- Every authored directing field (shot type, camera move and angle, lens,
+  lighting, action, timed beats, identity block, axis and screen direction)
+  reaches the neural engine's prompt; an authored `prompt` is sent verbatim
+  first. Each shot's record lists what was carried and what was not.
+- A `start_frame`, `reference_image`, or a registry asset with the role
+  `first_frame` or `keyframe` is uploaded as the first frame. Files that are
+  named but missing stop the run before anything is generated.
+- `production_intent` accepts `performance`, `motion`, `detail`, `graphic` and
+  is checked by one shared resolver. An unknown value is an error.
+- Generations are counted per shot across all engines: at most three, or
+  `1 + max_retries_per_shot` when that is lower.
+- The bundled Blender and HyperFrames templates are previz only.
+- The low-motion exemption needs `production_intent: "detail"` written in the
+  plan plus a reason, and the 70% real-motion rule still applies.
+
+## Known limits
+
+- Character sheets, face and wardrobe references cannot be sent as such: the
+  bundled Wan and LTX workflows accept one first frame and nothing else. They
+  are reported as unbound in `binding_notice`, not silently dropped. Real
+  identity binding needs a workflow with a reference input.
+- Timed beats reach a neural model as text. The model may not follow them.
+- `budget_planner` can split a long shot, but `--render` does not call it. An
+  authored `prompt` that describes the whole shot is copied to every part.
+- A custom Blender script is trusted to use the shot data. The run only detects
+  scripts that produce identical pictures for different shots.
+
 See [the test report](../tests/TEST_REPORT.md) and
 [compatibility](compatibility.md) for verified scope.

@@ -55,6 +55,25 @@ python scripts/adapters/blender_adapter.py \
 
 You can also pass `--shotlist plan.json --geography geography.json` directly when invoking `blender_shot_template.py` via `blender -b --factory-startup --python-exit-code 1 -P ... -- --shotlist ...`.
 
+### Reading the shot plan (required for film)
+
+`director.py --render DIR --blender-script scene.py` runs the script once per
+shot. Before each run it writes the shot next to the output file and sets
+`ONYX_SHOT_CONTEXT` to that JSON path:
+
+```python
+import json, os
+shot = json.load(open(os.environ["ONYX_SHOT_CONTEXT"], encoding="utf-8"))
+lens, move, beats = shot.get("shot_type"), shot.get("camera_move"), shot.get("timed_beats", [])
+```
+
+- `reference_files` maps each registered asset to an absolute path.
+- The bundled template maps shot type, camera move, screen direction and time of
+  day onto grey-box geometry. It does not know the story, so it is **previz
+  only**: `--render` never delivers it as film (`PREVIZ_TEMPLATE_NOT_FILM`).
+- A script that ignores the context and renders the same pictures for different
+  shots stops the delivery (`BLENDER_SCRIPT_IGNORES_SHOT`).
+
 **Quality & Anti-Slideshow Rule**:
 - Every Blender shot must render genuine 3D camera parallax and/or animated subject/environment motion—never render a flat textured card with a 2D zoom.
 - Every rendered MP4 is verified by `scripts/core/motion_gate.py --mode film` before assembly.

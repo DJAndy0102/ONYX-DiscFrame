@@ -68,6 +68,28 @@ Unknown estimates fail closed. Paid cloud generation adapters are not implemente
 adapter communicates over a loopback HTTP connection.
 The app does not coordinate accounts across processes.
 
+## Film render boundary
+
+`director.py --render DIR` checks every shot before it generates any of them.
+An invalid `production_intent`, a missing start frame or `html_entry`, or a
+`chain_from` that names no earlier shot ends with status 1 and no generation.
+Shot-level codes in the result and in `delivery_manifest.json`:
+
+| Code | Meaning |
+|---|---|
+| `INVALID_PRODUCTION_INTENT` | value outside performance, motion, detail, graphic |
+| `START_FRAME_NOT_FOUND` | an authored first frame is not on disk |
+| `CHAIN_SOURCE_UNAVAILABLE` | the `chain_from` shot gave no usable last frame |
+| `HTML_ENTRY_NOT_FOUND` | a graphic shot's composition is missing |
+| `GENERATION_CAP_REACHED` | the shot used all its generations, any engine |
+| `PREVIZ_TEMPLATE_NOT_FILM` | only a bundled demo template could render it |
+| `BLENDER_SCRIPT_IGNORES_SHOT` | one script gave identical pictures for different shots |
+
+Each shot record holds `director_binding` (fields carried, references bound and
+unbound), `production_intent` and `generations_used`. Blender scripts read the
+shot from the JSON file named by `ONYX_SHOT_CONTEXT`; HTML compositions read
+`window.__ONYX_SHOT__`.
+
 ## QC
 
 Every applicable dimension must meet its minimum and the unrounded

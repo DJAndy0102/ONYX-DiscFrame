@@ -53,6 +53,8 @@ class ShotRequest(Frozen):
     dry_run: bool = False
     allow_network: bool = False
     budget_remaining: float | None = None
+    # The formal shot as data, for engines driven by a script instead of a prompt.
+    shot_context: Mapping[str,object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

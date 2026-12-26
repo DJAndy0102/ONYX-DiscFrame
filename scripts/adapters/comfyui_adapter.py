@@ -272,6 +272,13 @@ class ComfyUIAdapter(BaseAdapter):
             if key in self.override_params and self.override_params[key] is not None:
                 args[key] = self.override_params[key]
 
+        extra_negative = str(self.override_params.get("negative_prompt_extra") or "").strip()
+        negative_spec = (schema.get("parameters") or {}).get("negative_prompt")
+        if extra_negative and negative_spec:
+            node = workflow.get(str(negative_spec["node_id"])) or {}
+            current = args.get("negative_prompt") or (node.get("inputs") or {}).get(str(negative_spec["field"])) or ""
+            args["negative_prompt"] = ", ".join(x for x in (str(current), extra_negative) if x)
+
         # Upload first reference/start frame if provided
         if req.ref_files:
             first_ref = next(iter(req.ref_files.values()))

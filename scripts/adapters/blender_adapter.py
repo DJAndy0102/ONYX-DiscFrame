@@ -3,9 +3,11 @@
 
 Executes a Blender Python (`bpy`) shot script via `blender -b --factory-startup --python-exit-code 1`
 to render real 3D camera moves, skeletal animation, lighting, and physics into an MP4 file.
+The script can read the whole shot as JSON from the path in the ONYX_SHOT_CONTEXT environment variable.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,6 +19,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from adapters.base import AdapterCapabilities, BaseAdapter, ShotRequest, ShotResult
 from core.paths import safe_rel_path, to_posix_rel
+from core.validation import plain
 
 
 def find_blender_executable() -> str | None:
@@ -89,7 +92,14 @@ class BlenderAdapter(BaseAdapter):
             "--aspect", req.aspect_ratio,
             "--prompt", req.prompt,
         ]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout_s)
+        env = dict(os.environ)
+        env.pop("ONYX_SHOT_CONTEXT", None)
+        if req.shot_context:
+            # An environment variable, not a flag: scripts with a strict argument parser keep working.
+            context_path = path.with_suffix(".shot.json")
+            context_path.write_text(json.dumps(plain(req.shot_context), ensure_ascii=False, indent=2), encoding="utf-8")
+            env["ONYX_SHOT_CONTEXT"] = str(context_path)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout_s, env=env)
         if r.returncode != 0:
             raise RuntimeError(f"BLENDER_RENDER_FAILED rc={r.returncode}")
 

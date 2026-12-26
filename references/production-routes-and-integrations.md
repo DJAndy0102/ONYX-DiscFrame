@@ -21,7 +21,7 @@
 
 ### Route C — Local 3D Cinema (`M2_3D_RENDER` via Blender + Real Assets)
 - **Compatible software & asset sources**: Blender (Cycles GPU / EEVEE Next) paired with legally licensed rigged `.glb` / `.fbx` / `.blend` assets (e.g., Mixamo characters/animations, Poly Haven environments/HDRIs, Sketchfab CC-BY/CC0 props, or AI-generated 3D meshes from Hunyuan3D / Meshy).
-- **Critical quality rule**: Do **not** build hero human actors out of procedural Python cylinders/spheres. Load licensed rigged character/environment assets in your Blender shot script (`--asset-glb` / `--asset-fbx` are options of the bundled Blender template), and use Python for staging, camera choreography, lighting, VFX, and headless rendering (`director.py --render ... --blender-script ...`). This route supports product ads, architecture, stylized animation and reusable characters; actual identity consistency and visual fidelity still require review.
+- **Critical quality rule**: Do **not** build hero human actors out of procedural Python cylinders/spheres. Load licensed rigged character/environment assets in your Blender shot script (`--asset-glb` / `--asset-fbx` are options of the bundled Blender template), and use Python for staging, camera choreography, lighting, VFX, and headless rendering (`director.py --render ... --blender-script ...`). Without `--blender-script`, the bundled template is previz only and is refused as film. This route supports product ads, architecture, stylized animation and reusable characters; actual identity consistency and visual fidelity still require review.
 
 ### Route D — Hybrid Multi-Engine Production (Best for Commercials & Short Films)
 Combine engines within a single `shotlist.json` based on `production_intent`:

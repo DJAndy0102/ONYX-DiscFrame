@@ -25,6 +25,12 @@ import shutil
 import subprocess
 import sys
 
+SCRIPT_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from core.shot_binding import resolve_intent
+
 MOTION_CLASSES = ("M3_NEURAL_VIDEO", "M2_3D_RENDER", "M1_ANIMATIC_STILLS")
 FILM_ALLOWED_CLASSES = frozenset({"M3_NEURAL_VIDEO", "M2_3D_RENDER"})
 FORBIDDEN_FILM_BACKENDS = frozenset({
@@ -438,6 +444,16 @@ def verify_shot_motion(
             "message": f"Shot {sid} is flagged as static_image_fallback; rejected for film delivery.",
         })
 
+    try:
+        shot_intent = resolve_intent(shot)
+    except ValueError as exc:
+        issues.append({
+            "shot_id": sid,
+            "code": str(exc),
+            "message": f"Shot {sid} has production_intent={shot.get('production_intent')!r}, which the schema does not define.",
+            "user_notice": f"鏡頭 {sid} 的 production_intent 不在正式規格內，無法判定驗收標準，已退件。",
+        })
+
     if issues or not require_content_check:
         return issues, None
 
@@ -455,14 +471,13 @@ def verify_shot_motion(
         })
         return issues, None
 
-    shot_intent = str(shot.get("production_intent") or "motion")
     analysis = analyze_video_content(video_path, shot_intent=shot_intent)
     if not analysis["ok"]:
         allow_low = bool(shot.get("allow_low_motion") is True)
         reason = str(shot.get("low_motion_reason") or "").strip()
         if (
             analysis["verdict"] == "REJECT_STATIC_SLIDESHOW"
-            and shot_intent in ("detail", "establishing")
+            and shot.get("production_intent") == "detail"  # Declared, never inferred: an exemption is a decision.
             and allow_low
             and reason
         ):
@@ -515,6 +530,13 @@ def verify_delivery(
             base_dir=base_dir,
             require_content_check=require_content_check,
         )
+        if delivery_mode == "film" and (shot.get("provenance") or {}).get("previz_only") is True:
+            shot_errors = [*shot_errors, {
+                "shot_id": sid,
+                "code": "PREVIZ_TEMPLATE_NOT_FILM",
+                "message": f"Shot {sid} was rendered by a bundled demo template that does not stage this shot.",
+                "user_notice": f"鏡頭 {sid} 是內建示範畫面，與劇本無關，不能當成片交付。",
+            }]
         errors.extend(shot_errors)
         if analysis is not None:
             content_reports[sid] = analysis
@@ -549,6 +571,8 @@ def verify_delivery(
         status = "PASS"
     elif any(e["code"] == "SLIDESHOW_REJECTED" for e in errors):
         status = "SLIDESHOW_REJECTED"
+    elif any(e["code"] == "PREVIZ_TEMPLATE_NOT_FILM" for e in errors):
+        status = "PREVIZ_TEMPLATE_NOT_FILM"
     elif any(e["code"] in ("CONTENT_VERIFICATION_UNAVAILABLE", "VIDEO_FILE_UNREADABLE", "VIDEO_FILE_MISSING") for e in errors):
         status = "CONTENT_VERIFICATION_FAILED"
     else:
