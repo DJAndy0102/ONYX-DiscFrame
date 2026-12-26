@@ -71,6 +71,7 @@ class F1ApprovedCacheAndIsolationTests(P0BaseCase):
         log_file = self.work / "blender_calls.json"
         script_cli = self.work / "mock_blender.py"
         script_cli.write_text(
+            "#!/usr/bin/env python3\n"
             "import json, pathlib, shutil, sys\n"
             f"log = pathlib.Path({str(log_file)!r})\n"
             "calls = json.loads(log.read_text()) if log.exists() else []\n"
