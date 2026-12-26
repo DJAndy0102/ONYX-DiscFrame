@@ -28,12 +28,14 @@ from adapters.base import ShotRequest
 from adapters.blender_adapter import BlenderAdapter
 from adapters.comfyui_adapter import ComfyUIAdapter, validate_loopback_url
 from adapters.hyperframes_adapter import HyperFramesAdapter
-from core import audio_pipeline, motion_gate
+from core import audio_pipeline, motion_gate, shot_binding
 from core.atomic import commit_bundle_dir, staging_dir
 from core.hardware_profiles import align_frames_4n1, build_retry_ladder, resolve_workflow_candidates
 from core.paths import safe_rel_path
 from core.validation import canonical_json_dumps
 import probe_env
+
+BUNDLED_BLENDER_TEMPLATE = SKILL_ROOT / "assets" / "workflows" / "blender_shot_template.py"
 
 
 def _pick_comfy_python(comfy_dir: Path) -> str:
@@ -127,15 +129,55 @@ def _build_needs_gguf_error(matched_model: str | None, tier: str) -> dict:
     }
 
 
-def _shot_prompt(shot: dict) -> str:
-    parts = [
-        shot.get("action") or "",
-        shot.get("visual_prompt") or "",
-        shot.get("camera_motion") or "",
-        shot.get("lighting") or "",
-    ]
-    text = ", ".join(p.strip() for p in parts if isinstance(p, str) and p.strip())
-    return text or f"{shot.get('shot_type', 'medium')} cinematic shot for {shot.get('shot_id', 'shot')}"
+# Refusals BaseAdapter makes before an engine is called. They cost nothing, so they do not
+# use up a generation; every other call to an engine does, whether or not it succeeds.
+_NOT_DISPATCHED = {
+    "UNSUPPORTED_ASPECT", "DURATION_OUT_OF_RANGE", "COST_UNKNOWN", "BUDGET_GATE_BLOCKED",
+    "OUTPUT_EXISTS", "INVALID_REQUEST",
+}
+
+
+class _ShotBudget:
+    """One generation counter per shot, shared by HyperFrames, ComfyUI and Blender."""
+
+    def __init__(self, cap: int):
+        self.cap = cap
+        self.used = 0
+
+    def left(self, reserve: int = 0) -> int:
+        return max(0, self.cap - reserve - self.used)
+
+    def generate(self, adapter, req):
+        res = adapter.generate(req)
+        if res.error_code not in _NOT_DISPATCHED:
+            self.used += 1
+        return res
+
+
+def _workflow_image_support(schema_path: Path) -> tuple[bool, bool]:
+    """Return (accepts an image, cannot run without one) for a ComfyUI workflow schema."""
+    try:
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True, False  # Let deps_check report the broken file.
+    accepts = "image" in (schema.get("parameters") or {})
+    return accepts, accepts and schema.get("requires_image") is not False
+
+
+def _find_html(shot: dict, root: Path) -> Path | None:
+    """Resolve a graphic shot's own composition inside the project, or None."""
+    try:
+        path = safe_rel_path(root, str(shot["html_entry"]), allow_exts=(".html", ".htm"))
+        return path if path.is_file() else None
+    except (ValueError, OSError):
+        return None
+
+
+def _html_failure(sid: str) -> dict:
+    return {
+        "ok": False, "shot_id": sid, "code": "HTML_ENTRY_NOT_FOUND", "attempts": [],
+        "user_notice": f"鏡頭 {sid} 指定的 html_entry 找不到或路徑不允許，已停止生成，不會改用其他畫面頂替。",
+    }
 
 
 def render_shot_with_fallback(
@@ -151,113 +193,154 @@ def render_shot_with_fallback(
     comfy_timeout_s: float = 600.0,
     project_dir: Path | None = None,
     default_aspect: str = "16:9",
+    asset_registry: list | None = None,
+    max_generations: int = shot_binding.HARD_GENERATION_CAP,
+    allow_demo_templates: bool = True,
 ) -> dict:
     """Render a single shot through hardware-adaptive M3 ComfyUI ladder -> M2 Blender fallback.
 
     Verifies every produced clip with Motion Gate v2 (pixel + metadata). Never falls back to M1.
+    At most `max_generations` engine calls are made for the shot, whichever engines they go to.
+    The bundled Blender scene and HyperFrames page are demos that do not stage the shot: their
+    clips are marked `previz_only`, and `execute_production` turns them off altogether.
     """
     sid = str(shot["shot_id"])
     duration_s = float(shot.get("duration_s", 4.0))
     aspect = str(shot.get("aspect_ratio") or default_aspect or "16:9")
-    intent = str(shot.get("production_intent") or "motion")
-    prompt = _shot_prompt(shot)
+    intent = shot_binding.resolve_intent(shot)
+    prompt, carried = shot_binding.compose_prompt(shot)
     profile = probe_report.get("hardware_profile") or {}
     comfy = probe_report.get("comfyui") or {}
     blender = probe_report.get("blender") or {}
     native_media = probe_report.get("native_media") or {}
     attempts: list[dict] = []
+    budget = _ShotBudget(max(1, min(shot_binding.HARD_GENERATION_CAP, int(max_generations))))
 
-    # Resolve optional start_frame / reference_image safely within work dir or project_dir
-    ref_files: dict[str, Path] = {}
-    raw_ref = shot.get("start_frame") or shot.get("reference_image")
-    if not raw_ref and isinstance(shot.get("ref_files"), dict) and shot["ref_files"]:
-        raw_ref = next(iter(shot["ref_files"].values()))
-    if raw_ref:
-        raw_str = str(raw_ref)
-        resolved_src: Path | None = None
-        # 1) Prefer work-dir-relative path (e.g. chain_from extracted frames)
-        try:
-            in_work = safe_rel_path(base_dir, raw_str)
-            if in_work.is_file():
-                ref_files["start_frame"] = in_work.relative_to(base_dir.resolve())
-        except (ValueError, PermissionError, OSError):
-            pass
-        # 2) Otherwise resolve safely relative to project_dir and stage into base_dir
-        if "start_frame" not in ref_files and project_dir is not None:
-            try:
-                in_proj = safe_rel_path(project_dir, raw_str)
-                if in_proj.is_file():
-                    resolved_src = in_proj
-            except (ValueError, PermissionError, OSError):
-                resolved_src = None
-        if resolved_src is not None:
-            staged_ref_rel = Path("_runtime_refs") / f"{sid}_{resolved_src.name}"
-            staged_ref_abs = base_dir / staged_ref_rel
-            staged_ref_abs.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(resolved_src, staged_ref_abs)
-            ref_files["start_frame"] = staged_ref_rel
+    def failed(code: str, **extra) -> dict:
+        return {"ok": False, "shot_id": sid, "code": code, "attempts": attempts,
+                "generations_used": budget.used, "generation_cap": budget.cap, **extra}
+
+    refs = shot_binding.resolve_references(
+        shot, asset_registry, base_dir, project_dir, stem=out_rel.stem
+    )
+    if refs["error"]:
+        # An explicitly chosen first frame is a decision. Never swap it for text-to-video.
+        return failed(refs["error"], user_notice=(
+            f"鏡頭 {sid} 指定的起始影格找不到或路徑不允許，已停止生成，不會改用純文字生成頂替。"
+        ))
+    ref_files = {"start_frame": refs["start_frame"]} if refs["start_frame"] else {}
+    context = shot_binding.shot_context(shot, intent, aspect, prompt, refs, base_dir)
+    negative = shot_binding.negative_terms(shot)
+
+    def request() -> ShotRequest:
+        return ShotRequest(
+            shot_id=sid,
+            prompt=prompt,
+            duration_s=duration_s,
+            aspect_ratio=aspect,
+            output_path=out_rel,
+            asset_refs=tuple(refs["declared"]),
+            ref_files=ref_files,
+            dialogue=str(shot.get("dialogue") or ""),
+            sound_design=shot.get("sound_design") or {},
+            seed=shot.get("seed"),
+            shot_context=context,
+        )
+
+    def accept(res, entry: dict, previz_only: bool = False) -> dict | None:
+        """Record a finished clip, run Motion Gate, and return the shot outcome if it passes."""
+        backend = entry["backend"]
+        if not res.ok:
+            attempts.append({**entry, "status": "render_failed",
+                             "error": res.error_message or res.error_code or f"{backend.upper()}_FAILED"})
+            # A half-written file would make the next engine fail with OUTPUT_EXISTS.
+            if res.error_code != "OUTPUT_EXISTS":
+                (base_dir / out_rel).unlink(missing_ok=True)
+            return None
+        record = res.to_dict()
+        record["production_intent"] = intent
+        provenance = record.setdefault("provenance", {})
+        if shot.get("_chained_from_resolved"):
+            provenance["chained_from"] = shot["_chained_from_resolved"]
+        if previz_only:
+            provenance["previz_only"] = True
+        elif backend == "blender":
+            provenance["script_source"] = "operator"  # Whether it stages the shot is not verified.
+        if backend != "comfyui":
+            # Script engines report the length they were asked for. Record what is on disk.
+            stream, _ = motion_gate._probe_video_stream(base_dir / out_rel)
+            if stream and stream.get("duration_s"):
+                record["actual_duration_s"] = round(stream["duration_s"], 4)
+                record["resolution"] = f"{stream['width']}x{stream['height']}"
+                if stream["duration_s"] < duration_s - 0.1:
+                    record["degraded"] = True
+        if shot.get("allow_low_motion") is True and shot.get("production_intent") == "detail":
+            record["allow_low_motion"] = True
+            record["low_motion_reason"] = shot.get("low_motion_reason") or ""
+        image_sent = backend == "comfyui" and bool(ref_files)
+        record["director_binding"] = {
+            "prompt": prompt,
+            "prompt_fields": carried,
+            "negative_terms": negative if backend == "comfyui" else "",
+            "references": shot_binding.reference_report(refs, backend, image_sent),
+            "timed_beats_beyond_clip": shot_binding.beats_beyond(shot, record.get("actual_duration_s")),
+        }
+        gate_errors, analysis = motion_gate.verify_shot_motion(
+            record, delivery_mode="film", base_dir=base_dir, require_content_check=True,
+        )
+        if gate_errors:
+            attempts.append({**entry, "status": "motion_gate_rejected", "gate_errors": gate_errors})
+            (base_dir / out_rel).unlink(missing_ok=True)
+            return None
+        attempts.append({**entry, "status": "passed"})
+        record["content_analysis"] = analysis
+        record["attempts"] = attempts
+        record["fallback_used"] = len(attempts) > 1
+        record["generations_used"] = budget.used
+        return {"ok": True, "shot": record, "attempts": attempts}
 
     # 0. Graphic/title/HUD shots -> HyperFramesAdapter when CLI is installed (never substitutes for live-action)
     hf_cli = native_media.get("hyperframes_cli") or {}
+    if intent == "graphic" and shot.get("html_entry") and not hf_cli.get("installed"):
+        attempts.append({"backend": "hyperframes", "status": "skipped_not_installed"})
     if intent == "graphic" and hf_cli.get("installed"):
+        default_html = workflows_dir / "hyperframes_webgl_template.html"
         html_src: Path | None = None
         if shot.get("html_entry"):
-            root_for_html = project_dir if project_dir is not None else base_dir
-            try:
-                cand_html = safe_rel_path(root_for_html, str(shot["html_entry"]), allow_exts=(".html", ".htm"))
-                if cand_html.is_file():
-                    html_src = cand_html
-            except (ValueError, PermissionError, OSError):
-                html_src = None
-        else:
-            default_html = workflows_dir / "hyperframes_webgl_template.html"
-            if default_html.is_file():
-                html_src = default_html
-        if html_src is not None:
-            staged_html_rel = Path("_runtime_scripts") / html_src.name
+            html_src = _find_html(shot, project_dir if project_dir is not None else base_dir)
+            if html_src is None:
+                return failed("HTML_ENTRY_NOT_FOUND", user_notice=_html_failure(sid)["user_notice"])
+        elif default_html.is_file():
+            html_src = default_html
+        demo_html = html_src is not None and shot_binding.is_same_text(html_src, default_html)
+        if demo_html and not allow_demo_templates:
+            attempts.append({"backend": "hyperframes", "status": "skipped_demo_template",
+                             "code": "PREVIZ_TEMPLATE_NOT_FILM"})
+        elif html_src is not None:
+            # One folder per shot: two shots may use different files that share a name.
+            staged_html_rel = Path("_runtime_scripts") / out_rel.stem / html_src.name
             staged_html_abs = base_dir / staged_html_rel
             staged_html_abs.parent.mkdir(parents=True, exist_ok=True)
-            if not staged_html_abs.exists():
-                shutil.copyfile(html_src, staged_html_abs)
+            staged_html_abs.write_bytes(shot_binding.inject_html_context(
+                html_src.read_bytes().decode("utf-8", errors="surrogateescape"), context
+            ).encode("utf-8", errors="surrogateescape"))
             hf_adapter = HyperFramesAdapter(
                 base_dir=base_dir,
                 composition_path=staged_html_rel,
                 hyperframes_exe=hf_cli.get("path"),
             )
-            req = ShotRequest(
-                shot_id=sid,
-                prompt=prompt,
-                duration_s=duration_s,
-                aspect_ratio=aspect,
-                output_path=out_rel,
-                seed=shot.get("seed"),
-            )
-            res = hf_adapter.generate(req)
-            if res.ok:
-                shot_record = res.to_dict()
-                shot_record["production_intent"] = intent
-                if shot.get("_chained_from_resolved"):
-                    shot_record.setdefault("provenance", {})["chained_from"] = shot["_chained_from_resolved"]
-                gate_errors, analysis = motion_gate.verify_shot_motion(
-                    shot_record,
-                    delivery_mode="film",
-                    base_dir=base_dir,
-                    require_content_check=True,
-                )
-                if not gate_errors:
-                    attempts.append({"backend": "hyperframes", "status": "passed"})
-                    shot_record["content_analysis"] = analysis
-                    shot_record["attempts"] = attempts
-                    shot_record["fallback_used"] = False
-                    return {"ok": True, "shot": shot_record, "attempts": attempts}
-                attempts.append({"backend": "hyperframes", "status": "motion_gate_rejected", "gate_errors": gate_errors})
-                (base_dir / out_rel).unlink(missing_ok=True)
-            else:
-                attempts.append({
-                    "backend": "hyperframes",
-                    "status": "render_failed",
-                    "error": res.error_message or res.error_code or "HYPERFRAMES_FAILED",
-                })
+            done = accept(budget.generate(hf_adapter, request()), {"backend": "hyperframes"}, previz_only=demo_html)
+            if done:
+                return done
+
+    demo_blender = workflows_dir / "blender_shot_template.py"
+    script_src = blender_script or demo_blender
+    blender_ready = bool(allow_blender_fallback and blender.get("installed") and script_src.is_file())
+    blender_is_demo = blender_ready and any(
+        shot_binding.is_same_text(script_src, t) for t in (demo_blender, BUNDLED_BLENDER_TEMPLATE)
+    )
+    # Hold one generation back only for a Blender script that can really deliver this film.
+    reserve = 1 if blender_ready and not blender_is_demo and budget.cap > 1 else 0
 
     # 1. Try ComfyUI M3_NEURAL_VIDEO with hardware-adaptive retry ladder
     if comfy.get("reachable") and profile.get("neural_video_capable", True):
@@ -270,6 +353,18 @@ def render_shot_with_fallback(
         needs_gguf_profile = bool(profile.get("requires_gguf"))
         gguf_preflight_error: dict | None = None
         for wf in wf_candidates:
+            if not budget.left(reserve):
+                break
+            accepts_image, needs_image = _workflow_image_support(wf["schema_path"])
+            if ref_files and not accepts_image:
+                attempts.append({"backend": "comfyui", "workflow": wf["stem"],
+                                 "status": "skipped_no_image_input"})
+                continue
+            if needs_image and not ref_files:
+                # It would animate whatever start_frame.png the server happens to hold.
+                attempts.append({"backend": "comfyui", "workflow": wf["stem"],
+                                 "status": "skipped_needs_start_frame"})
+                continue
             matched_model = wf.get("matched_model")
             if needs_gguf_profile and not (isinstance(matched_model, str) and matched_model.lower().endswith(".gguf")):
                 gguf_preflight_error = _build_needs_gguf_error(matched_model, str(profile.get("tier") or "8gb"))
@@ -313,6 +408,8 @@ def render_shot_with_fallback(
                 continue
 
             for step_cfg in ladder:
+                if not budget.left(reserve):
+                    break
                 raw_frames = int(round(duration_s * step_cfg["fps"])) + 1
                 capped_frames = align_frames_4n1(raw_frames, max_frames=step_cfg.get("max_frames"))
                 overrides = {
@@ -321,6 +418,7 @@ def render_shot_with_fallback(
                     "fps": step_cfg["fps"],
                     "steps": step_cfg["steps"],
                     "frames": capped_frames,
+                    "negative_prompt_extra": negative,
                 }
                 if wf.get("matched_model"):
                     overrides["model_file"] = wf["matched_model"]
@@ -333,142 +431,123 @@ def render_shot_with_fallback(
                     timeout_s=comfy_timeout_s,
                     override_params=overrides,
                 )
-                req = ShotRequest(
-                    shot_id=sid,
-                    prompt=prompt,
-                    duration_s=duration_s,
-                    aspect_ratio=aspect,
-                    output_path=out_rel,
-                    ref_files=ref_files,
-                    seed=shot.get("seed"),
-                )
-                res = adapter.generate(req)
-                if not res.ok:
-                    err = res.error_message or res.error_code or "COMFYUI_FAILED"
-                    attempts.append({
-                        "backend": "comfyui",
-                        "workflow": wf["stem"],
-                        "preset": step_cfg["label"],
-                        "status": "render_failed",
-                        "error": err,
-                    })
-                    # Step down resolution/steps on OOM or timeout; switch workflow on other errors
-                    if "OOM" in err.upper() or "TIMEOUT" in err.upper():
-                        continue
-                    break
-
-                shot_record = res.to_dict()
-                shot_record["production_intent"] = intent
-                if shot.get("_chained_from_resolved"):
-                    shot_record.setdefault("provenance", {})["chained_from"] = shot["_chained_from_resolved"]
-                if shot.get("allow_low_motion") is True:
-                    shot_record["allow_low_motion"] = True
-                    shot_record["low_motion_reason"] = shot.get("low_motion_reason") or ""
-                gate_errors, analysis = motion_gate.verify_shot_motion(
-                    shot_record,
-                    delivery_mode="film",
-                    base_dir=base_dir,
-                    require_content_check=True,
-                )
-                if not gate_errors:
-                    attempts.append({
-                        "backend": "comfyui",
-                        "workflow": wf["stem"],
-                        "preset": step_cfg["label"],
-                        "status": "passed",
-                    })
-                    shot_record["content_analysis"] = analysis
-                    shot_record["attempts"] = attempts
-                    shot_record["fallback_used"] = len(attempts) > 1
-                    return {"ok": True, "shot": shot_record, "attempts": attempts}
-
-                attempts.append({
-                    "backend": "comfyui",
-                    "workflow": wf["stem"],
-                    "preset": step_cfg["label"],
-                    "status": "motion_gate_rejected",
-                    "gate_errors": gate_errors,
-                })
-                (base_dir / out_rel).unlink(missing_ok=True)
-                # Content rejected as static/Ken Burns -> try next workflow/engine instead of same workflow
+                res = budget.generate(adapter, request())
+                done = accept(res, {"backend": "comfyui", "workflow": wf["stem"], "preset": step_cfg["label"]})
+                if done:
+                    return done
+                # Step down resolution/steps on OOM or timeout; switch workflow on any other error,
+                # and on a static/Ken Burns rejection, which a smaller size would only repeat.
+                err = "" if res.ok else (res.error_message or res.error_code or "").upper()
+                if "OOM" in err or "TIMEOUT" in err:
+                    continue
                 break
 
     # 2. Fallback to Blender M2_3D_RENDER if installed & allowed
-    if allow_blender_fallback and blender.get("installed"):
-        script_src = blender_script or (workflows_dir / "blender_shot_template.py")
-        if script_src.is_file():
-            # Stage script inside base_dir so BlenderAdapter's safe_rel_path boundary stays intact
-            staged_script_rel = Path("_runtime_scripts") / script_src.name
-            staged_script_abs = base_dir / staged_script_rel
-            staged_script_abs.parent.mkdir(parents=True, exist_ok=True)
-            if not staged_script_abs.exists():
-                shutil.copyfile(script_src, staged_script_abs)
+    if blender_ready and blender_is_demo and not allow_demo_templates:
+        attempts.append({"backend": "blender", "status": "skipped_demo_template",
+                         "code": "PREVIZ_TEMPLATE_NOT_FILM"})
+    elif blender_ready and budget.left():
+        # Stage script inside base_dir so BlenderAdapter's safe_rel_path boundary stays intact
+        staged_script_rel = Path("_runtime_scripts") / script_src.name
+        staged_script_abs = base_dir / staged_script_rel
+        staged_script_abs.parent.mkdir(parents=True, exist_ok=True)
+        if not staged_script_abs.exists():
+            shutil.copyfile(script_src, staged_script_abs)
+        b_adapter = BlenderAdapter(
+            base_dir=base_dir,
+            script_path=staged_script_rel,
+            blender_exe=blender.get("path"),
+        )
+        done = accept(budget.generate(b_adapter, request()), {"backend": "blender"}, previz_only=blender_is_demo)
+        if done:
+            return done
 
-            b_adapter = BlenderAdapter(
-                base_dir=base_dir,
-                script_path=staged_script_rel,
-                blender_exe=blender.get("path"),
-            )
-            req = ShotRequest(
-                shot_id=sid,
-                prompt=prompt,
-                duration_s=duration_s,
-                aspect_ratio=aspect,
-                output_path=out_rel,
-                seed=shot.get("seed"),
-            )
-            res = b_adapter.generate(req)
-            if res.ok:
-                shot_record = res.to_dict()
-                shot_record["production_intent"] = intent
-                if shot.get("_chained_from_resolved"):
-                    shot_record.setdefault("provenance", {})["chained_from"] = shot["_chained_from_resolved"]
-                if shot.get("allow_low_motion") is True:
-                    shot_record["allow_low_motion"] = True
-                    shot_record["low_motion_reason"] = shot.get("low_motion_reason") or ""
-                gate_errors, analysis = motion_gate.verify_shot_motion(
-                    shot_record,
-                    delivery_mode="film",
-                    base_dir=base_dir,
-                    require_content_check=True,
-                )
-                if not gate_errors:
-                    attempts.append({"backend": "blender", "status": "passed"})
-                    shot_record["content_analysis"] = analysis
-                    shot_record["attempts"] = attempts
-                    shot_record["fallback_used"] = len(attempts) > 1
-                    return {"ok": True, "shot": shot_record, "attempts": attempts}
-                attempts.append({
-                    "backend": "blender",
-                    "status": "motion_gate_rejected",
-                    "gate_errors": gate_errors,
-                })
-                (base_dir / out_rel).unlink(missing_ok=True)
-            else:
-                attempts.append({
-                    "backend": "blender",
-                    "status": "render_failed",
-                    "error": res.error_message or res.error_code or "BLENDER_FAILED",
-                })
+    # Missing weights are the reason only when no local model could be asked at all.
+    model_ran = any(a["backend"] == "comfyui" and a["status"] in ("render_failed", "motion_gate_rejected") for a in attempts)
+    for att in attempts:
+        if att.get("code") == "NEEDS_GGUF_MODEL" and not model_ran:
+            return failed("NEEDS_GGUF_MODEL", error_detail=att["detail"], user_notice=att["detail"]["user_notice"])
 
-    if comfy.get("reachable") and profile.get("neural_video_capable", True):
-        for att in attempts:
-            if att.get("code") == "NEEDS_GGUF_MODEL":
-                return {
-                    "ok": False,
-                    "shot_id": sid,
-                    "code": "NEEDS_GGUF_MODEL",
-                    "error_detail": att["detail"],
-                    "user_notice": att["detail"]["user_notice"],
-                    "attempts": attempts,
-                }
+    if any(a.get("code") == "PREVIZ_TEMPLATE_NOT_FILM" for a in attempts):
+        return failed("PREVIZ_TEMPLATE_NOT_FILM", user_notice=(
+            f"鏡頭 {sid} 只剩內建示範畫面可用。示範畫面與劇本無關，不能當成片交付；"
+            "請用 --blender-script 指定此片的場景腳本，或為圖文鏡頭設定 html_entry。"
+        ))
+    if not budget.left():
+        return failed("GENERATION_CAP_REACHED", user_notice=(
+            f"鏡頭 {sid} 已用完 {budget.cap} 次生成上限（所有引擎合計），已停止重試。"
+        ))
+    return failed("ALL_VIDEO_BACKENDS_FAILED")
 
+
+def _chain_source(shots: list[dict], index: int) -> str | None:
+    """Return the shot id this shot continues from, or None when it does not chain."""
+    shot = shots[index]
+    ref = shot.get("chain_from")
+    if not ref or shot.get("start_frame") or shot.get("reference_image"):
+        return None
+    if str(ref).lower() == "previous":
+        return str(shots[index - 1]["shot_id"]) if index else "previous"
+    return str(ref)
+
+
+def _chain_failure(sid: str, source: str) -> dict:
     return {
-        "ok": False,
-        "shot_id": sid,
-        "code": "ALL_VIDEO_BACKENDS_FAILED",
-        "attempts": attempts,
+        "ok": False, "shot_id": sid, "code": "CHAIN_SOURCE_UNAVAILABLE", "chain_from": source,
+        "attempts": [],
+        "user_notice": f"鏡頭 {sid} 要承接 {source} 的最後一格，但沒有可用的來源畫面，已停止生成該鏡頭。",
     }
+
+
+def _preflight_shots(shots: list[dict], asset_registry: list, work: Path, project_dir: Path) -> list[dict]:
+    """Find shots that cannot be rendered as written before any generation is spent."""
+    failures = []
+    earlier: set[str] = set()
+    for index, shot in enumerate(shots):
+        sid = str(shot["shot_id"])
+        source = _chain_source(shots, index)
+        if source and source not in earlier:
+            failures.append(_chain_failure(sid, source))
+        refs = shot_binding.resolve_references(shot, asset_registry, work, project_dir, stem=f"{index + 1:03d}_{sid}")
+        if refs["error"]:
+            failures.append({
+                "ok": False, "shot_id": sid, "code": refs["error"], "attempts": [],
+                "user_notice": f"鏡頭 {sid} 指定的起始影格找不到或路徑不允許，已停止生成，不會改用純文字生成頂替。",
+            })
+        if shot_binding.resolve_intent(shot) == "graphic" and shot.get("html_entry"):
+            if _find_html(shot, project_dir) is None:
+                failures.append(_html_failure(sid))
+        earlier.add(sid)
+    return failures
+
+
+def _identical_blender_clips(records: list[dict], work: Path) -> list[str]:
+    """Shots whose Blender picture is frame-for-frame the same: the script did not read the shot."""
+    by_picture: dict[str, list[str]] = {}
+    for record in records:
+        if (record.get("provenance") or {}).get("backend") != "blender_headless_cli":
+            continue
+        r = subprocess.run(
+            ["ffmpeg", "-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe",
+             "-i", str(work / record["output_path"]), "-map", "0:v:0", "-f", "md5", "-"],
+            capture_output=True, text=True, timeout=120.0,
+        )
+        if r.returncode == 0 and r.stdout.strip():
+            by_picture.setdefault(r.stdout.strip(), []).append(record["shot_id"])
+    return [sid for ids in by_picture.values() if len(ids) > 1 for sid in ids]
+
+
+def _binding_notice(records: list[dict]) -> str | None:
+    """Tell the user which directions the finished clips could not carry."""
+    bindings = [(r["shot_id"], r.get("director_binding") or {}) for r in records]
+    refs = [sid for sid, b in bindings if not (b.get("references") or {}).get("complete", True)]
+    beats = [sid for sid, b in bindings if b.get("timed_beats_beyond_clip")]
+    parts = []
+    if refs:
+        parts.append(f"鏡頭 {'、'.join(refs)} 的部分參考素材沒有真正送進引擎，角色或場景只靠文字描述維持。")
+    if beats:
+        parts.append(f"鏡頭 {'、'.join(beats)} 的成片比分鏡短，後段動作節拍沒有拍到。")
+    return "注意：" + "".join(parts) if parts else None
 
 
 def execute_production(
@@ -503,7 +582,7 @@ def execute_production(
         planned_targets = [s for s in shots_all if (not wanted_set or s["shot_id"] in wanted_set)]
         graphic_only_ready = (
             bool(planned_targets)
-            and all((s.get("production_intent") == "graphic") for s in planned_targets)
+            and all(shot_binding.resolve_intent(s) == "graphic" for s in planned_targets)
             and bool(((probe_report.get("native_media") or {}).get("hyperframes_cli") or {}).get("installed"))
         )
         if not probe_report.get("film_ready") and not graphic_only_ready:
@@ -523,40 +602,35 @@ def execute_production(
                 "minimal_run_plans": probe_report.get("minimal_run_plans", []),
             }
 
-        shots = plan["shots"]
-        if selected_shots:
-            wanted = set(selected_shots)
-            target_shots = [s for s in shots if s["shot_id"] in wanted]
-        else:
-            target_shots = list(shots)
+        target_shots = planned_targets
+        project = plan.get("project") or {}
+        project_aspect = str(project.get("aspect_ratio") or "16:9")
+        max_generations = shot_binding.generation_cap(project)
+        asset_registry = plan.get("asset_registry") or []
 
         with staging_dir(out_dir) as work:
             clips_rel: list[str] = []
             shot_records: list[dict] = []
             completed_clips_by_id: dict[str, Path] = {}
-            failures: list[dict] = []
+            failures: list[dict] = _preflight_shots(target_shots, asset_registry, work, base_dir)
 
-            for idx, raw_shot in enumerate(target_shots, 1):
+            for idx, raw_shot in enumerate([] if failures else target_shots, 1):
                 shot = dict(raw_shot)
                 sid = shot["shot_id"]
                 rel = Path("clips") / f"{idx:03d}_{sid}.mp4"
 
                 # Resolve optional cross-shot last-frame chaining (chain_from)
-                chain_ref = shot.get("chain_from")
-                if chain_ref and not (shot.get("start_frame") or shot.get("reference_image")):
-                    prev_sid = (
-                        shot_records[-1]["shot_id"]
-                        if (str(chain_ref).lower() == "previous" and shot_records)
-                        else str(chain_ref)
-                    )
+                prev_sid = _chain_source(target_shots, idx - 1)
+                if prev_sid:
                     prev_clip = completed_clips_by_id.get(prev_sid)
-                    if prev_clip and prev_clip.is_file():
-                        frame_rel = Path("_runtime_refs") / f"{sid}_chained_from_{prev_sid}.png"
-                        if _extract_last_frame(prev_clip, work / frame_rel):
-                            shot["start_frame"] = str(frame_rel)
-                            shot["_chained_from_resolved"] = prev_sid
+                    frame_rel = Path("_runtime_refs") / f"{sid}_chained_from_{prev_sid}.png"
+                    if prev_clip is None or not _extract_last_frame(prev_clip, work / frame_rel):
+                        # Continuity was asked for. Rendering without it would be a different shot.
+                        failures.append(_chain_failure(sid, prev_sid))
+                        continue
+                    shot["start_frame"] = frame_rel.as_posix()
+                    shot["_chained_from_resolved"] = prev_sid
 
-                project_aspect = str((plan.get("project") or {}).get("aspect_ratio") or "16:9")
                 outcome = render_shot_with_fallback(
                     shot=shot,
                     out_rel=rel,
@@ -570,6 +644,9 @@ def execute_production(
                     comfy_timeout_s=comfy_timeout_s,
                     project_dir=base_dir,
                     default_aspect=project_aspect,
+                    asset_registry=asset_registry,
+                    max_generations=max_generations,
+                    allow_demo_templates=False,
                 )
                 if not outcome["ok"]:
                     failures.append(outcome)
@@ -594,18 +671,36 @@ def execute_production(
                         "environment_probe": probe_report,
                         "minimal_run_plans": probe_report.get("minimal_run_plans", []),
                     }
+                demo_only = all(f.get("code") == "PREVIZ_TEMPLATE_NOT_FILM" for f in failures)
+                reasons = list(dict.fromkeys(f["user_notice"] for f in failures if f.get("user_notice")))
                 return {
                     "ok": False,
-                    "status": "PRODUCTION_FAILED",
-                    "user_notice": (
+                    "status": "PREVIZ_TEMPLATE_NOT_FILM" if demo_only else "PRODUCTION_FAILED",
+                    "user_notice": " ".join([
                         f"共有 {len(failures)} 個鏡頭未能通過真實影片引擎生成與像素動態驗收；"
-                        "已中止交付，不會以靜態圖片冒充成片。"
-                    ),
+                        "已中止交付，不會以靜態圖片或示範畫面冒充成片。",
+                        *reasons[:3],
+                    ]),
                     "failures": failures,
                     "completed_shots": shot_records,
                     "auto_start": auto_start_info,
                     "environment_probe": probe_report,
                     "minimal_run_plans": probe_report.get("minimal_run_plans", []),
+                }
+
+            copies = _identical_blender_clips(shot_records, work)
+            if copies:
+                return {
+                    "ok": False,
+                    "status": "BLENDER_SCRIPT_IGNORES_SHOT",
+                    "identical_shots": copies,
+                    "user_notice": (
+                        f"Blender 腳本替鏡頭 {'、'.join(copies)} 產出完全相同的畫面，表示腳本沒有讀取分鏡內容；"
+                        "已中止交付。腳本可從環境變數 ONYX_SHOT_CONTEXT 指向的 JSON 取得每一鏡資料。"
+                    ),
+                    "completed_shots": shot_records,
+                    "auto_start": auto_start_info,
+                    "environment_probe": probe_report,
                 }
 
             # Full-delivery dual-layer Motion Gate v2 verification
@@ -669,6 +764,9 @@ def execute_production(
             delivery_payload["duration_shortfall_s"] = duration_shortfall_s
             if duration_notice:
                 delivery_payload["duration_notice"] = duration_notice
+            binding_notice = _binding_notice(shot_records)
+            if binding_notice:
+                delivery_payload["binding_notice"] = binding_notice
             manifest_path = work / "delivery_manifest.json"
             manifest_path.write_bytes(canonical_json_dumps(delivery_payload).encode("utf-8"))
 
@@ -702,8 +800,9 @@ def execute_production(
                 for a in record["artifacts"]
             },
         }
-        if duration_notice:
-            result["user_notice"] = duration_notice
+        notices = [n for n in (duration_notice, binding_notice) if n]
+        if notices:
+            result["user_notice"] = " ".join(notices)
         return result
     finally:
         if spawned_proc is not None:

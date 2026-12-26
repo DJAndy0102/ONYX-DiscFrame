@@ -18,6 +18,7 @@ from core.errors import cli
 from core import orchestrator
 from core.paths import primary, safe_rel_path
 from core.policy import money
+from core.shot_binding import resolve_intent
 from core.validation import canonical_json_dumps, read_json
 import probe_env
 from render_board import report
@@ -61,11 +62,7 @@ def route(plan, host, seconds, funds, selected, machine):
     rows, review = [], set()
     for i, s in enumerate(shots):
         sid = ids[i]
-        intent = s.get('production_intent')
-        if intent is None:
-            intent = ('performance' if (s.get('dialogue') or '').strip()
-                      else 'detail' if s['shot_type'] in ('insert','cutaway','establishing')
-                      else 'motion')
+        intent = resolve_intent(s)
         strategy = 'preserve'
         reason = 'outside retake'
         if sid in targets:

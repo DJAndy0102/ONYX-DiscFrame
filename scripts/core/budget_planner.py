@@ -10,6 +10,7 @@ import copy
 import math
 
 from core.hardware_profiles import build_retry_ladder
+from core.shot_binding import resolve_intent
 
 
 def plan_duration_budget(
@@ -56,6 +57,16 @@ def plan_duration_budget(
     }
 
 
+def _beats_within(beats: list[dict], start_s: float, end_s: float) -> list[dict]:
+    """Cut a shot's timed beats to one part and restart its clock at zero."""
+    out = []
+    for beat in beats:
+        lo, hi = max(float(beat["start_s"]), start_s), min(float(beat["end_s"]), end_s)
+        if hi - lo > 0.01:
+            out.append({**beat, "start_s": round(lo - start_s, 2), "end_s": round(hi - start_s, 2)})
+    return out
+
+
 def rebalance_shotlist_for_hardware(plan: dict, hardware_profile: dict, aspect_ratio: str = "16:9") -> dict:
     """Split shots exceeding tier-1 max_shot_duration_s into `chain_from` sub-shots to preserve total runtime."""
     out = copy.deepcopy(plan)
@@ -70,8 +81,11 @@ def rebalance_shotlist_for_hardware(plan: dict, hardware_profile: dict, aspect_r
     max_shot_s = float(t1.get("max_frames", 49)) / float(max(1, int(t1.get("fps", 16))))
 
     rebalanced: list[dict] = []
+    last_part: dict[str, str] = {}
     splits_performed = 0
     for shot in shots:
+        if shot.get("chain_from") in last_part:
+            shot["chain_from"] = last_part[shot["chain_from"]]
         dur = float(shot.get("duration_s", 4.0))
         if dur <= max_shot_s + 1e-6:
             rebalanced.append(shot)
@@ -80,11 +94,17 @@ def rebalance_shotlist_for_hardware(plan: dict, hardware_profile: dict, aspect_r
         sub_dur = round(dur / parts, 2)
         base_id = str(shot["shot_id"])
         prev_id = shot.get("chain_from")
+        # Decide the intent before part 2 loses its dialogue, or the parts would be judged differently.
+        intent = resolve_intent(shot)
+        last_part[base_id] = f"{base_id}_p{parts}"
         for idx in range(1, parts + 1):
             sub = copy.deepcopy(shot)
             sub_id = f"{base_id}_p{idx}"
             sub["shot_id"] = sub_id
             sub["duration_s"] = sub_dur
+            sub["production_intent"] = intent
+            if shot.get("timed_beats"):
+                sub["timed_beats"] = _beats_within(shot["timed_beats"], (idx - 1) * sub_dur, idx * sub_dur)
             if idx == 1:
                 if prev_id:
                     sub["chain_from"] = prev_id
