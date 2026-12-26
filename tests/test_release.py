@@ -2,7 +2,7 @@
 import copy
 from concurrent.futures import ThreadPoolExecutor
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import shutil
 import subprocess
 import sys
@@ -13,7 +13,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 S=ROOT/'scripts'
 sys.path.insert(0,str(S))
-from core import atomic
+from core import atomic, paths
 from core.paths import safe_rel_path
 from core.policy import BudgetLedger
 from core.validation import read_json,check,canonical_json_dumps
@@ -87,6 +87,47 @@ class Release(unittest.TestCase):
         for raw in ('../x','x\x7f','a:b','/x','..\\x','a/COM1.txt','x.','a\n'):
             with self.assertRaises(ValueError):
                 safe_rel_path(self.base,raw)
+
+    def test_one_spelling_for_an_extended_windows_path(self):
+        ext, unc = '\\\\?\\', '\\\\?\\UNC\\'
+        long = r'C:\w' + r'\folder' * 40
+        for text, expected in ((r'C:\w\demo', r'C:\w\demo'), (ext+r'C:\w\demo', r'C:\w\demo'),
+                               (unc+r'nas\w\demo', '\\\\'+r'nas\w\demo'),
+                               # No ordinary spelling names the same file, so the prefix must stay.
+                               (ext+r'C:\w\demo.', ext+r'C:\w\demo.'), (ext+r'C:\w\a \b', ext+r'C:\w\a \b'),
+                               (ext+r'C:\w\NUL', ext+r'C:\w\NUL'), (ext+long, ext+long),
+                               ('/srv/demo', '/srv/demo')):
+            with self.subTest(text=text):
+                self.assertEqual(paths._plain_form(text), expected)
+
+    def test_folder_removed_during_the_check(self):
+        """What Windows returns when another writer removes the folder while it is being resolved."""
+        class Vanishing(PureWindowsPath):
+            where = {}
+            def resolve(self):
+                seen = self.where.get(str(self), str(self))
+                return Vanishing(seen.pop(0) if isinstance(seen, list) else seen)
+            def is_symlink(self):
+                return False
+        ext = '\\\\?\\'
+        inside, outside = r'C:\w\demo\preview', r'C:\elsewhere\preview'
+        with patch.object(paths, 'Path', Vanishing):
+            Vanishing.where = {inside: ext+inside}
+            self.assertEqual(str(safe_rel_path(r'C:\w', 'demo/preview')), inside)
+            self.assertEqual(str(safe_rel_path(inside, 'builds')), inside+r'\builds')
+            self.assertEqual(paths.to_posix_rel(r'C:\w', inside), 'demo/preview')
+            # A folder already in the NTFS deletion area is looked up again; the second answer is judged as usual.
+            gone = ext+r'C:\$Extend\$Deleted\0011\preview'
+            Vanishing.where = {inside: [gone, gone[4:], ext+inside]}
+            self.assertEqual(str(safe_rel_path(r'C:\w', 'demo/preview')), inside)
+            for answers in ([gone, outside], [gone]*99):
+                with self.subTest(answers=answers[:2]), self.assertRaisesRegex(ValueError, 'PATH_ESCAPE'):
+                    Vanishing.where = {inside: answers}
+                    safe_rel_path(r'C:\w', 'demo/preview')
+            for target in (outside, ext+outside, ext+r'D:\w\demo\preview', ext+r'C:\w2\preview', ext+r'UNC\nas\w\demo'):
+                with self.subTest(target=target), self.assertRaisesRegex(ValueError, 'PATH_ESCAPE'):
+                    Vanishing.where = {inside: target}
+                    safe_rel_path(r'C:\w', 'demo/preview')
 
     def test_symlink(self):
         try:
