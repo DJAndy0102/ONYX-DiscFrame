@@ -6,7 +6,12 @@
   "recommended_vram_gb": 16,
   "default_fps": 24,
   "default_resolution": "1280x704",
-  "notes": "Uses native ComfyUI Wan 2.2 nodes. On 8GB GPUs swap node 1 to GGUF loader + Q4_K_M (~6.1GB total) and lower width/height to 832x480.",
+  "frame_step": 4,
+  "size_multiple": 16,
+  "default_timeout_s": 600,
+  "accepted_formats": ["safetensors", "gguf", "fp8", "int8"],
+  "allowed_model_patterns": ["*wan2.2*5b*", "*wan2_2*5b*", "*wan22*5b*"],
+  "notes": "Uses native ComfyUI Wan 2.2 nodes (frame_step=4 -> 4n+1, size_multiple=16). Accepts safetensors, fp8/int8 quantized safetensors, and GGUF (~6.1GB Q4_K_M on 8GB GPUs).",
   "models": [
     {
       "name": "wan2.2_ti2v_5B_fp16.safetensors",

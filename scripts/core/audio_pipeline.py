@@ -97,16 +97,28 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
     return {"ok": False, "backend": "unavailable", "reason": "no_os_native_tts_on_platform"}
 
 
-def build_subtitles_srt(shots: list[dict], shot_records: list[dict], out_srt: Path) -> Path | None:
-    """Write an honest SRT subtitle file aligned to each shot's actual rendered duration."""
+def build_subtitles_srt(
+    shots: list[dict],
+    shot_records: list[dict],
+    out_srt: Path,
+    measured_durs: list[float] | None = None,
+    work_dir: Path | None = None,
+) -> Path | None:
+    """Write an honest SRT subtitle file aligned to each shot's ffprobe-measured rendered duration (F3.4)."""
     by_id = {str(r.get("shot_id")): r for r in shot_records}
     entries: list[str] = []
     cursor = 0.0
     cue_idx = 0
-    for shot in shots:
+    for idx, shot in enumerate(shots):
         sid = str(shot.get("shot_id") or "")
         rec = by_id.get(sid)
-        dur = float(rec.get("actual_duration_s") or shot.get("duration_s") or 4.0) if rec else float(shot.get("duration_s") or 4.0)
+        fallback_dur = float(rec.get("actual_duration_s") or shot.get("duration_s") or 4.0) if rec else float(shot.get("duration_s") or 4.0)
+        if measured_durs is not None and idx < len(measured_durs):
+            dur = float(measured_durs[idx])
+        elif work_dir is not None:
+            dur = _measured_clip_duration(work_dir, rec, fallback_dur)
+        else:
+            dur = fallback_dur
         text = _shot_spoken_text(shot)
         if text:
             cue_idx += 1
@@ -140,6 +152,49 @@ def _measured_clip_duration(work_dir: Path, rec: dict | None, fallback_s: float)
     return float(fallback_s)
 
 
+def apply_clip_audio_policy(
+    shots: list[dict],
+    clip_paths: list[Path],
+    work_dir: Path,
+    tts_shot_ids: set[str] | None = None,
+) -> list[Path]:
+    """Strip native audio on shots configured with audio_source='tts' or 'mute' (or active TTS) to prevent double vocals (F3.3)."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return list(clip_paths)
+    out_paths: list[Path] = []
+    for idx, (shot, cpath) in enumerate(zip(shots, clip_paths), 1):
+        sid = str(shot.get("shot_id") or f"s{idx:02d}")
+        audio_src = shot.get("audio_source")
+        strip_native = (audio_src in ("tts", "mute")) or (
+            audio_src is None and tts_shot_ids is not None and sid in tts_shot_ids
+        )
+        if not strip_native or not cpath.is_file():
+            out_paths.append(cpath)
+            continue
+        import assemble
+        _v, a_stream, _fmt = assemble.probe(cpath)
+        if a_stream is None:
+            out_paths.append(cpath)
+            continue
+        muted_clip = work_dir / "_runtime_audio" / f"stripped_{idx:03d}_{cpath.name}"
+        muted_clip.parent.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run(
+            [
+                ffmpeg, "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
+                "-protocol_whitelist", "file,pipe", "-i", str(cpath),
+                "-map", "0:v:0", "-an", "-c:v", "copy", str(muted_clip),
+            ],
+            capture_output=True,
+            timeout=30.0,
+        )
+        if r.returncode != 0 or not muted_clip.is_file() or muted_clip.stat().st_size == 0:
+            detail = r.stderr.decode("utf-8", errors="replace").strip()
+            raise RuntimeError(f"FFMPEG_FAILED: could not strip native audio for {sid}. {detail}")
+        out_paths.append(muted_clip)
+    return out_paths
+
+
 def prepare_audio_tracks(
     shots: list[dict],
     shot_records: list[dict],
@@ -158,23 +213,34 @@ def prepare_audio_tracks(
     tracks: list[dict] = []
     tts_generated = 0
     tts_skipped = 0
+    native_audio_shots = 0
+    muted_shots = 0
+    tts_shot_ids: list[str] = []
     cursor = 0.0
 
     for idx, (shot, dur) in enumerate(zip(shots, measured_durs), 1):
         sid = str(shot.get("shot_id") or f"s{idx:02d}")
+        audio_src = shot.get("audio_source")
         text = _shot_spoken_text(shot)
-        if text and total_len > 0.1:
+        if audio_src == "native":
+            native_audio_shots += 1
+        elif audio_src == "mute":
+            muted_shots += 1
+        elif text and total_len > 0.1:
             wav_path = work_dir / "_runtime_audio" / f"{idx:03d}_{sid}_vo.wav"
             res = synth(text, wav_path, voice=shot.get("voice"))
             if res.get("ok") and wav_path.is_file():
                 safe_start = round(min(cursor, max(0.0, total_len - 0.1)), 3)
                 tracks.append({"path": wav_path, "start_s": safe_start, "gain": 1.0})
                 tts_generated += 1
+                tts_shot_ids.append(sid)
             else:
                 tts_skipped += 1
         cursor += dur
 
-    has_dialogue = tts_generated > 0
+    has_dialogue = tts_generated > 0 or any(
+        s.get("audio_source") == "native" and bool(_shot_spoken_text(s)) for s in shots
+    )
     bgm_included = False
     if bgm_path and Path(bgm_path).is_file():
         tracks.append({
@@ -184,10 +250,16 @@ def prepare_audio_tracks(
         })
         bgm_included = True
 
-    srt_path = build_subtitles_srt(shots, shot_records, work_dir / "film_master.srt")
+    srt_path = build_subtitles_srt(
+        shots, shot_records, work_dir / "film_master.srt", measured_durs=measured_durs, work_dir=work_dir
+    )
     summary = {
         "tts_generated": tts_generated,
         "tts_skipped": tts_skipped,
+        "native_audio_shots": native_audio_shots,
+        "muted_shots": muted_shots,
+        "tts_shot_ids": tts_shot_ids,
+        "measured_durations_s": [round(d, 4) for d in measured_durs],
         "bgm_included": bgm_included,
         "subtitles_generated": bool(srt_path),
         "track_count": len(tracks),

@@ -95,13 +95,14 @@
             "minLength": 1
           },
           "production_intent": { "enum": ["performance", "motion", "detail", "graphic"], "type": "string" },
+          "audio_source": { "enum": ["native", "tts", "mute"], "type": "string", "description": "Per-shot audio routing: native keeps engine audio and skips OS TTS; tts uses OS TTS and mutes engine audio; mute silences both." },
           "chain_from": { "type": ["string", "null"], "description": "previous, or an earlier shot_id: start from its last frame." },
           "start_frame": { "type": ["string", "null"], "description": "Approved first-frame image inside the project. A missing file stops the shot." },
           "reference_image": { "type": ["string", "null"], "description": "Alias of start_frame." },
           "ref_files": { "type": ["object", "null"], "description": "The first value is used as start_frame." },
           "html_entry": { "type": ["string", "null"], "description": "Project HTML composition for a graphic shot. A missing file stops the shot." },
           "seed": { "type": ["integer", "null"], "minimum": 0 },
-          "allow_low_motion": { "type": ["boolean", "null"], "description": "Detail shots only, with low_motion_reason. The 70% real-motion rule still applies." },
+          "allow_low_motion": { "type": ["boolean", "null"], "description": "Detail or restrained performance shots only (mean_mad >= 0.15 required on performance), with low_motion_reason. The 70% real-motion rule still applies." },
           "low_motion_reason": { "type": ["string", "null"] },
           "lighting": { "type": ["string", "null"] },
           "camera_motion": { "type": ["string", "null"] },
@@ -279,6 +280,7 @@
           "role": { "type": "string" },
           "status": { "type": "string" },
           "subject": { "type": "string" },
+          "notes": { "type": "string" },
           "version": { "minimum": 1, "type": "integer" }
         }
       }

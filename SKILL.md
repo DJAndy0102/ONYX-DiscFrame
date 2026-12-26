@@ -4,7 +4,7 @@ description: Direct and produce AI films from a script or idea. Use when the use
 license: MIT
 compatibility: Requires a filesystem and Python 3.10+ for the bundled scripts. Supports zero-MCP local video engines (ComfyUI loopback HTTP API and Blender headless CLI) plus optional host video/image/TTS adapters; degrades cleanly to clearly labeled previews when no true motion backend exists. No specific vendor, model, or agent platform is required.
 metadata:
-  version: "V1"
+  version: "V1.0.1"
   edition: "Community"
   author: ONYX DiscFrame contributors
 ---

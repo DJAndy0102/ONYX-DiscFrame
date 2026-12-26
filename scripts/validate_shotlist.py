@@ -33,6 +33,51 @@ DIRECTIONS = {"left_to_right", "right_to_left", "static"}
 LEDGER_DOMAINS = {"characters", "wardrobe", "props", "scenes", "time",
                   "story", "screen_geography", "sound", "provenance"}
 TAG_RE = re.compile(r"\[([a-z][a-z0-9_]*)\]|(@(?:Image|Video|Audio)\d+)")
+_SHOTLIST_SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schemas" / "shotlist.schema.json"
+
+
+def _emit_unknown_field_warnings(data: dict, warn_fn) -> None:
+    """Emit non-blocking UNKNOWN_FIELD warnings for keys undefined in schemas/shotlist.schema.json (F2.7)."""
+    schema = json.loads(_SHOTLIST_SCHEMA_PATH.read_text(encoding="utf-8"))
+    top_props = set((schema.get("properties") or {}).keys())
+    proj_props = set(((schema.get("properties") or {}).get("project") or {}).get("properties", {}).keys())
+    shot_item_props = ((schema.get("properties") or {}).get("shots") or {}).get("items", {}).get("properties", {})
+    shot_props = set(shot_item_props.keys())
+    sound_props = set((shot_item_props.get("sound_design") or {}).get("properties", {}).keys())
+    beat_props = set(((shot_item_props.get("timed_beats") or {}).get("items") or {}).get("properties", {}).keys())
+    asset_props = set((((schema.get("properties") or {}).get("asset_registry") or {}).get("items") or {}).get("properties", {}).keys())
+
+    for k in data:
+        if k not in top_props:
+            warn_fn("UNKNOWN_FIELD", None, f"unknown top-level field '{k}' not defined in shotlist.schema.json")
+    if isinstance(data.get("project"), dict):
+        for k in data["project"]:
+            if k not in proj_props:
+                warn_fn("UNKNOWN_FIELD", None, f"unknown project field 'project.{k}' not defined in shotlist.schema.json")
+    if isinstance(data.get("asset_registry"), list):
+        for idx, entry in enumerate(data["asset_registry"]):
+            if isinstance(entry, dict):
+                for k in entry:
+                    if k not in asset_props:
+                        warn_fn("UNKNOWN_FIELD", None, f"unknown asset_registry[{idx}] field '{k}' not defined in shotlist.schema.json")
+    if isinstance(data.get("shots"), list):
+        for shot in data["shots"]:
+            if not isinstance(shot, dict):
+                continue
+            sid = shot.get("shot_id", "<missing>")
+            for k in shot:
+                if k not in shot_props:
+                    warn_fn("UNKNOWN_FIELD", sid, f"unknown shot field '{k}' not defined in shotlist.schema.json")
+            if isinstance(shot.get("sound_design"), dict):
+                for k in shot["sound_design"]:
+                    if k not in sound_props:
+                        warn_fn("UNKNOWN_FIELD", sid, f"unknown sound_design field '{k}' not defined in shotlist.schema.json")
+            if isinstance(shot.get("timed_beats"), list):
+                for b in shot["timed_beats"]:
+                    if isinstance(b, dict):
+                        for k in b:
+                            if k not in beat_props:
+                                warn_fn("UNKNOWN_FIELD", sid, f"unknown timed_beats field '{k}' not defined in shotlist.schema.json")
 
 
 def validate(data):
@@ -55,6 +100,8 @@ def validate(data):
         err(code, sid, f"{'.'.join(map(str, path))}: {message}")
     if not isinstance(data, dict) or not isinstance(data.get("shots"), list):
         return errors, warnings
+
+    _emit_unknown_field_warnings(data, warn)
 
     # Preserve structural failures but isolate unsafe values to their own fields.
     # Drop a malformed array element as a unit, without shifting sibling indices.

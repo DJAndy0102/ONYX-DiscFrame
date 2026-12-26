@@ -5,7 +5,12 @@ Translates probed GPU vendor (AMD ROCm / NVIDIA CUDA / CPU-only), VRAM, RAM, and
 live ComfyUI server capabilities into concrete resolution/FPS/step presets,
 launch flags, workflow selections, and OOM step-down retry ladders.
 """
+import json
 from pathlib import Path
+import re
+
+SKILL_ROOT = Path(__file__).resolve().parents[2]
+BUNDLED_WORKFLOWS_DIR = SKILL_ROOT / "assets" / "workflows"
 
 DEFAULT_ASPECT_SIZES = {
     "16:9": {"high": (1280, 704), "mid": (832, 480), "low": (640, 384)},
@@ -13,6 +18,97 @@ DEFAULT_ASPECT_SIZES = {
     "1:1": {"high": (768, 768), "mid": (512, 512), "low": (384, 384)},
     "2.39:1": {"high": (1280, 544), "mid": (832, 352), "low": (640, 272)},
 }
+
+
+def detect_model_format(filename: str) -> str:
+    """Detect weight quantization / container format from model filename."""
+    low = Path(str(filename or "")).name.lower()
+    if low.endswith(".gguf"):
+        return "gguf"
+    if re.search(r"(?<![a-z0-9])(int8|int4)(?![a-z0-9])", low):
+        return "int8"
+    if re.search(r"(?<![a-z0-9])(fp8|e4m3|e4m3fn|e5m2)(?![a-z0-9])", low):
+        return "fp8"
+    if low.endswith((".safetensors", ".ckpt", ".pt", ".pth", ".bin")):
+        return "safetensors"
+    return "unknown"
+
+
+def is_model_format_accepted(filename: str, accepted_formats: list[str] | None) -> bool:
+    if not accepted_formats:
+        return True
+    allowed = {str(f).strip().lower() for f in accepted_formats if str(f).strip()}
+    if not allowed:
+        return True
+    fmt = detect_model_format(filename)
+    if fmt in allowed:
+        return True
+    # Quantized fp8/int8 weights stored in .safetensors containers also satisfy "safetensors"
+    if fmt in ("fp8", "int8") and str(filename).lower().endswith(".safetensors") and "safetensors" in allowed:
+        return True
+    return False
+
+
+def _load_workflow_schema(stem: str, workflows_dir: Path | None = None) -> dict:
+    wf_dir = workflows_dir or BUNDLED_WORKFLOWS_DIR
+    sc_path = wf_dir / f"{stem}.schema.json"
+    if sc_path.is_file():
+        try:
+            data = json.loads(sc_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except (OSError, ValueError):
+            pass
+    return {}
+
+
+def _compile_strict_model_pattern(pattern: str) -> re.Pattern:
+    """Compile a glob pattern with strict token boundaries for version numbers and parameter sizes (e.g. 5b vs 14b, 2.3 vs 2.5)."""
+    low = pattern.strip().lower()
+    parts: list[str] = []
+    i = 0
+    while i < len(low):
+        ch = low[i]
+        if ch == "*":
+            parts.append(".*")
+            i += 1
+        elif ch == "?":
+            parts.append(".")
+            i += 1
+        else:
+            m_scale = re.match(r"(\d+(?:\.\d+)?b)(?![a-z0-9])", low[i:])
+            m_ver = re.match(r"(\d+[._]\d+)(?![0-9])", low[i:])
+            if m_scale:
+                tok = m_scale.group(1)
+                parts.append(rf"(?<![a-z0-9]){re.escape(tok)}(?![a-z0-9])")
+                i += len(tok)
+            elif m_ver:
+                tok = m_ver.group(1)
+                parts.append(rf"(?<![0-9]){re.escape(tok)}(?![0-9])")
+                i += len(tok)
+            else:
+                parts.append(re.escape(ch))
+                i += 1
+    return re.compile("^" + "".join(parts) + "$")
+
+
+def _extract_param_scales(name: str) -> set[str]:
+    return set(re.findall(r"(?<![a-z0-9])(\d+(?:\.\d+)?b)(?![a-z0-9])", name.lower()))
+
+
+def _matches_workflow_patterns(model_name: str, patterns: list[str]) -> bool:
+    base = Path(str(model_name)).name.lower()
+    model_scales = _extract_param_scales(base)
+    for pat in patterns:
+        if not isinstance(pat, str) or not pat.strip():
+            continue
+        pat_scales = _extract_param_scales(pat)
+        # If the pattern specifies a parameter scale (e.g. 5b), forbid filenames declaring a conflicting scale (e.g. 14b)
+        if pat_scales and model_scales and model_scales != pat_scales:
+            continue
+        if _compile_strict_model_pattern(pat).match(base):
+            return True
+    return False
 
 
 def _size_for_aspect(aspect_ratio: str, quality_tier: str) -> tuple[int, int]:
@@ -117,7 +213,13 @@ def select_hardware_profile(
         else "standard"
     )
 
-    requires_gguf = bool(neural_ok and (has_nvidia or has_amd) and vram_gb is not None and vram_gb < 14.0)
+    requires_gguf = _determine_requires_gguf(
+        neural_ok=neural_ok,
+        has_gpu=bool(has_nvidia or has_amd),
+        vram_gb=vram_gb,
+        preferred_workflows=preferred_workflows,
+        comfy=comfy,
+    )
 
     return {
         "tier": tier,
@@ -139,22 +241,63 @@ def select_hardware_profile(
     }
 
 
-def align_frames_4n1(target_frames: int, max_frames: int | None = None) -> int:
-    """Align frame count down to 4n+1 (minimum 5), capped by max_frames if given."""
+def _determine_requires_gguf(
+    neural_ok: bool,
+    has_gpu: bool,
+    vram_gb: float | None,
+    preferred_workflows: list[str],
+    comfy: dict | None,
+    workflows_dir: Path | None = None,
+) -> bool:
+    """Determine if GGUF quantization is required based on workflow accepted_formats and live available formats (F2.5)."""
+    if not neural_ok or not has_gpu or vram_gb is None or vram_gb >= 12.0:
+        return False
+    schemas = [_load_workflow_schema(s, workflows_dir) for s in (preferred_workflows or [])]
+    schemas = [sc for sc in schemas if sc]
+    if schemas:
+        # If no preferred workflow accepts gguf at all, never force gguf
+        if not any("gguf" in [str(x).lower() for x in (sc.get("accepted_formats") or [])] for sc in schemas):
+            return False
+    live_models = list((comfy or {}).get("live_video_models") or (comfy or {}).get("video_models") or [])
+    for m in live_models:
+        fmt = detect_model_format(str(m))
+        if fmt in ("int8", "fp8"):
+            # Low-VRAM quantized non-GGUF formats are available and accepted
+            if not schemas or any(is_model_format_accepted(str(m), sc.get("accepted_formats")) for sc in schemas):
+                return False
+    return True
+
+
+def align_frames_step(target_frames: int, frame_step: int = 4, max_frames: int | None = None) -> int:
+    """Align frame count down to k*frame_step + 1 (e.g. 4n+1 for Wan, 8n+1 for LTX), capped by max_frames."""
+    step = max(1, int(frame_step))
+    min_frames = step + 1
     capped = int(target_frames)
     if max_frames is not None:
         capped = min(capped, int(max_frames))
-    if capped < 5:
-        return 5
-    return ((capped - 1) // 4) * 4 + 1
+    if capped < min_frames:
+        return min_frames
+    return ((capped - 1) // step) * step + 1
 
 
-def build_retry_ladder(profile: dict, aspect_ratio: str = "16:9") -> list[dict]:
+def align_frames_4n1(target_frames: int, max_frames: int | None = None) -> int:
+    """Align frame count down to 4n+1 (minimum 5), capped by max_frames if given."""
+    return align_frames_step(target_frames, frame_step=4, max_frames=max_frames)
+
+
+def align_size_multiple(width: int, height: int, multiple: int = 16) -> tuple[int, int]:
+    """Align width and height down to a positive multiple (e.g. 32 for LTX-2.3, 16 for Wan 2.2)."""
+    m = max(2, int(multiple))
+    return max(m, (int(width) // m) * m), max(m, (int(height) // m) * m)
+
+
+def build_retry_ladder(profile: dict, aspect_ratio: str = "16:9", frame_step: int = 4, size_multiple: int = 16) -> list[dict]:
     """Expand a hardware profile's quality_ladder into concrete (width, height, fps, steps, max_frames) dicts."""
     steps_out: list[dict] = []
     for entry in profile.get("quality_ladder") or []:
         w, h = _size_for_aspect(aspect_ratio, entry.get("quality_tier", "mid"))
-        mf = align_frames_4n1(int(entry.get("max_frames", 49)))
+        w, h = align_size_multiple(w, h, multiple=size_multiple)
+        mf = align_frames_step(int(entry.get("max_frames", 49)), frame_step=frame_step)
         steps_out.append({
             "label": entry.get("label", "default"),
             "width": w,
@@ -165,25 +308,41 @@ def build_retry_ladder(profile: dict, aspect_ratio: str = "16:9") -> list[dict]:
         })
     if not steps_out:
         w, h = _size_for_aspect(aspect_ratio, "mid")
-        steps_out.append({"label": "safe_default", "width": w, "height": h, "fps": 16, "steps": 16, "max_frames": 49})
+        w, h = align_size_multiple(w, h, multiple=size_multiple)
+        steps_out.append({
+            "label": "safe_default",
+            "width": w,
+            "height": h,
+            "fps": 16,
+            "steps": 16,
+            "max_frames": align_frames_step(49, frame_step=frame_step),
+        })
     return steps_out
 
 
-def match_live_model_for_workflow(stem: str, live_models: list[str]) -> str | None:
-    """Pick the best matching live-detected ComfyUI model filename for a workflow stem."""
+def match_live_model_for_workflow(
+    stem: str,
+    live_models: list[str],
+    schema: dict | None = None,
+    workflows_dir: Path | None = None,
+) -> str | None:
+    """Strictly match a live ComfyUI model filename against the workflow schema's allowed_model_patterns (F2.2)."""
     if not live_models:
         return None
-    low_stem = stem.lower()
-    if "wan" in low_stem:
-        keywords = ("wan2.2", "wan2_2", "wan22", "wan2.1", "wan21", "wan")
-    elif "ltx" in low_stem:
-        keywords = ("ltx-2.3", "ltx2.3", "ltx-2", "ltx2", "ltxv", "ltx")
-    else:
-        keywords = (low_stem,)
-    for kw in keywords:
+    sc = schema if isinstance(schema, dict) else _load_workflow_schema(stem, workflows_dir)
+    patterns = sc.get("allowed_model_patterns")
+    accepted_formats = sc.get("accepted_formats")
+    if isinstance(patterns, list) and patterns:
         for m in live_models:
-            if kw in m.lower():
+            if _matches_workflow_patterns(str(m), patterns) and is_model_format_accepted(str(m), accepted_formats):
                 return m
+        return None
+
+    # Fallback only for custom unbundled schemas without allowed_model_patterns: require exact stem match
+    low_stem = stem.lower()
+    for m in live_models:
+        if low_stem in Path(str(m)).name.lower() and is_model_format_accepted(str(m), accepted_formats):
+            return m
     return None
 
 
@@ -193,11 +352,7 @@ def resolve_workflow_candidates(
     live_models: list[str] | None = None,
     has_start_image: bool = False,
 ) -> list[dict]:
-    """Return ordered workflow/schema file pairs with optional live-detected model overrides.
-
-    When has_start_image is False, pure text-to-video workflows (e.g. wan22_t2v_5b) are
-    prioritized ahead of I2V workflows that require a start frame.
-    """
+    """Return ordered workflow/schema file pairs with strict live-detected model matches."""
     base_pref = list(profile.get("preferred_workflows") or ["wan22_ti2v_5b", "ltx23_i2v"])
     preferred: list[str] = []
     if not has_start_image:
@@ -217,10 +372,14 @@ def resolve_workflow_candidates(
         wf_path = workflows_dir / f"{stem}.workflow.json"
         sc_path = workflows_dir / f"{stem}.schema.json"
         if wf_path.is_file() and sc_path.is_file():
+            sc_data = _load_workflow_schema(stem, workflows_dir)
             candidates.append({
                 "stem": stem,
                 "workflow_path": wf_path,
                 "schema_path": sc_path,
-                "matched_model": match_live_model_for_workflow(stem, live_models or []),
+                "schema": sc_data,
+                "matched_model": match_live_model_for_workflow(
+                    stem, live_models or [], schema=sc_data, workflows_dir=workflows_dir
+                ),
             })
     return candidates

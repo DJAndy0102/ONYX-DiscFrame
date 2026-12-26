@@ -92,6 +92,6 @@ python scripts/validate_shotlist.py examples/rainy_last_bus.json
 
 ## 發布驗收與限制
 
-離線 CI 已驗證 Windows、Ubuntu、macOS（Python 3.10～3.13）與 Debian 12，共 13 個 Job。詳見[驗收紀錄](tests/TEST_REPORT.md)的各平台跳過項目及測試範圍。V1.0.0 發布後的原始碼修正列於[更新紀錄](CHANGELOG.md)。實際 GPU、驅動、模型、外部服務及藝術品質仍須針對專案驗證。本套件不內附真人級演員、動畫資產或外部生成引擎；上方 GIF 是節奏預演及獨立示意動畫，不是一鍵電影品質評測。
+離線 CI 已驗證 Windows、Ubuntu、macOS（Python 3.10～3.13）與 Debian 12，共 13 個 Job。詳見[驗收紀錄](tests/TEST_REPORT.md)的各平台跳過項目及測試範圍。以上 CI 結果屬於 V1.0.0。V1.0.1 的實機驗收在一台 Windows 電腦上進行：Blender 成片已實機完成並通過人工驗收，ComfyUI 成片尚未通過實機驗收。變更列於[更新紀錄](CHANGELOG.md)。實際 GPU、驅動、模型、外部服務及藝術品質仍須針對專案驗證。本套件不內附真人級演員、動畫資產或外部生成引擎；上方 GIF 是節奏預演及獨立示意動畫，不是一鍵電影品質評測。
 
 完整四步 SOP 與母帶交付審查清單見 [製片路線、外部串接與輸出審查指南](references/production-routes-and-integrations.md)。

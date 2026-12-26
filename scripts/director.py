@@ -164,6 +164,8 @@ def main():
                    help='Loopback ComfyUI URL used with --auto-detect or --render.')
     p.add_argument('--comfy-dir',default=None,
                    help='Optional local ComfyUI installation directory.')
+    p.add_argument('--comfy-timeout',type=float,default=None,
+                   help='Per-shot ComfyUI execution timeout in seconds (defaults to workflow default_timeout_s, fallback 600s).')
     p.add_argument('--blender-script',default=None,
                    help='Optional custom Blender Python (.py) shot script for M2 fallback/render.')
     p.add_argument('--no-blender-fallback',action='store_true',
@@ -176,6 +178,10 @@ def main():
     args = p.parse_args()
     if args.preview and args.render:
         raise ValueError('BAD_PARAMS')
+    if args.comfy_timeout is not None:
+        import math
+        if not math.isfinite(args.comfy_timeout) or args.comfy_timeout <= 0:
+            raise ValueError('BAD_PARAMS')
     if any((args.from_edit,args.replace,args.output)):
         if (not all((args.from_edit,args.replace,args.output)) or args.preview or
                 args.render or args.overwrite or args.retake):
@@ -226,6 +232,7 @@ def main():
             allow_blender_fallback=not args.no_blender_fallback,
             selected_shots=args.retake or None,
             overwrite=args.overwrite,
+            comfy_timeout_s=args.comfy_timeout,
         )
         result['production'] = prod
         if not prod.get('ok'):

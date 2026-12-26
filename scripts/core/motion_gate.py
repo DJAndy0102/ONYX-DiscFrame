@@ -18,9 +18,12 @@ CLI: python scripts/core/motion_gate.py --manifest delivery.json [--mode film|pr
 Exit 0 = PASS, Exit 1 = REJECTED / CONTENT_VERIFICATION_FAILED, Exit 2 = malformed input.
 """
 import argparse
+import copy
+import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +34,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from core.shot_binding import resolve_intent
 
+MOTION_GATE_VERSION = "2.1.0-p0"
 MOTION_CLASSES = ("M3_NEURAL_VIDEO", "M2_3D_RENDER", "M1_ANIMATIC_STILLS")
 FILM_ALLOWED_CLASSES = frozenset({"M3_NEURAL_VIDEO", "M2_3D_RENDER"})
 FORBIDDEN_FILM_BACKENDS = frozenset({
@@ -51,6 +55,30 @@ SAMPLE_H = 54
 SAMPLE_FPS = 6
 MAX_SAMPLE_FRAMES = 48
 LOWPASS_BLOCK = 4  # 96x54 -> 24x13 low-pass grid (filters out high-freq rain/snow particles)
+HARD_FREEZE_MEAN_MAD = 0.15
+
+_CONTENT_ANALYSIS_CACHE: dict[tuple[str, str, str], dict] = {}
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1048576), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _declared_similarity_camera_move(shot: dict) -> str | None:
+    """Return declared camera move string if it explicitly declares pan / tilt / zoom / dolly_zoom."""
+    ctx = shot.get("shot_context") if isinstance(shot.get("shot_context"), dict) else {}
+    for raw in (shot.get("camera_move"), shot.get("camera_motion"), ctx.get("camera_move"), ctx.get("camera_motion")):
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        norm = raw.strip().lower().replace("-", "_")
+        tokens = {t for t in re.split(r"[^a-z0-9]+", norm) if t}
+        if "dolly_zoom" in norm or (tokens & {"pan", "tilt", "zoom"}):
+            return raw.strip()
+    return None
 
 
 def classify_backend(backend: str | None) -> str:
@@ -111,21 +139,33 @@ def _probe_video_stream(video_path: Path) -> tuple[dict | None, str | None]:
     }, None
 
 
-def _decode_gray_frames(video_path: Path, smooth: bool = False) -> tuple[list[bytes], str | None]:
+def _decode_gray_frames(
+    video_path: Path,
+    smooth: bool = False,
+    duration_s: float | None = None,
+) -> tuple[list[bytes], str | None]:
+    """Decode grayscale analysis frames uniformly across the FULL clip duration (no 8s blind spot, F4.2)."""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return [], "FFMPEG_MISSING"
+    window_s = MAX_SAMPLE_FRAMES / float(SAMPLE_FPS)
+    if isinstance(duration_s, (int, float)) and math.isfinite(duration_s) and duration_s > window_s:
+        effective_fps = max(0.5, round(MAX_SAMPLE_FRAMES / float(duration_s), 4))
+        frame_cap = max(MAX_SAMPLE_FRAMES, int(math.ceil(duration_s * effective_fps)) + 2)
+    else:
+        effective_fps = float(SAMPLE_FPS)
+        frame_cap = MAX_SAMPLE_FRAMES
     vf = (
-        f"fps={SAMPLE_FPS},scale={SAMPLE_W}:{SAMPLE_H}:flags=area,gblur=sigma=0.8,format=gray"
+        f"fps={effective_fps},scale={SAMPLE_W}:{SAMPLE_H}:flags=area,gblur=sigma=0.8,format=gray"
         if smooth else
-        f"fps={SAMPLE_FPS},scale={SAMPLE_W}:{SAMPLE_H}:flags=area,format=gray"
+        f"fps={effective_fps},scale={SAMPLE_W}:{SAMPLE_H}:flags=area,format=gray"
     )
     cmd = [
         ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error",
         "-protocol_whitelist", "file,pipe",
         "-i", str(video_path),
         "-vf", vf,
-        "-frames:v", str(MAX_SAMPLE_FRAMES),
+        "-frames:v", str(frame_cap),
         "-f", "rawvideo", "pipe:1",
     ]
     try:
@@ -228,12 +268,13 @@ def _global_similarity_residual(f1: bytes, f2: bytes) -> tuple[float, float, flo
 
 
 def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict:
-    """Analyze actual decoded video frames to detect static slideshows, Ken Burns, and particle overlays."""
+    """Analyze actual decoded video frames to detect static slideshows, partial freezes, Ken Burns, and particle overlays."""
     if not video_path.is_file():
         return {
             "ok": False,
             "verdict": "VIDEO_FILE_MISSING",
             "code": "VIDEO_FILE_MISSING",
+            "motion_gate_version": MOTION_GATE_VERSION,
             "user_notice": (
                 f"找不到影片檔案 ({video_path.name})，無法進行真實動態像素驗證。"
                 "正式電影交付必須提供實際可讀取的影片檔案。"
@@ -241,10 +282,26 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
             "metrics": {},
         }
 
+    try:
+        clip_sha = _file_sha256(video_path)
+    except OSError:
+        clip_sha = ""
+    cache_key = (clip_sha, shot_intent, MOTION_GATE_VERSION)
+    if clip_sha and cache_key in _CONTENT_ANALYSIS_CACHE:
+        return copy.deepcopy(_CONTENT_ANALYSIS_CACHE[cache_key])
+
+    def _cache_and_return(payload: dict, cacheable: bool = True) -> dict:
+        payload["motion_gate_version"] = MOTION_GATE_VERSION
+        if clip_sha:
+            payload["clip_sha256"] = clip_sha
+        if cacheable and clip_sha:
+            _CONTENT_ANALYSIS_CACHE[cache_key] = copy.deepcopy(payload)
+        return payload
+
     stream_info, probe_err = _probe_video_stream(video_path)
     if probe_err:
         is_missing_tool = probe_err in ("FFPROBE_MISSING", "FFMPEG_MISSING")
-        return {
+        return _cache_and_return({
             "ok": False,
             "verdict": "CONTENT_VERIFICATION_UNAVAILABLE" if is_missing_tool else "VIDEO_FILE_UNREADABLE",
             "code": "CONTENT_VERIFICATION_UNAVAILABLE" if is_missing_tool else "VIDEO_FILE_UNREADABLE",
@@ -255,12 +312,13 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
                 f"影片檔案無法解碼或不含有效視訊軌 ({probe_err})，請確認輸出為完整 MP4 影片後再驗收。"
             ),
             "metrics": {"error": probe_err},
-        }
+        }, cacheable=not is_missing_tool)
 
-    frames, dec_err = _decode_gray_frames(video_path, smooth=False)
+    dur_s = stream_info.get("duration_s")
+    frames, dec_err = _decode_gray_frames(video_path, smooth=False, duration_s=dur_s)
     if dec_err:
         is_missing_tool = dec_err in ("FFMPEG_MISSING", "FFPROBE_MISSING")
-        return {
+        return _cache_and_return({
             "ok": False,
             "verdict": "CONTENT_VERIFICATION_UNAVAILABLE" if is_missing_tool else "VIDEO_FILE_UNREADABLE",
             "code": "CONTENT_VERIFICATION_UNAVAILABLE" if is_missing_tool else "VIDEO_FILE_UNREADABLE",
@@ -270,7 +328,7 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
                 f"影片解碼失敗或影格數不足 ({dec_err})，無法確認真實動態內容。"
             ),
             "metrics": {"error": dec_err, "stream": stream_info},
-        }
+        }, cacheable=not is_missing_tool)
 
     n_pairs = len(frames) - 1
     frame_size = SAMPLE_W * SAMPLE_H
@@ -287,6 +345,8 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
         lp_mad = sum(abs(a - b) for a, b in zip(g1, g2)) / lp_len
         lp_mads.append(lp_mad)
 
+    mean_luma = sum(sum(f) for f in frames) / (len(frames) * frame_size)
+    max_luma = max(max(f) for f in frames)
     mean_mad = sum(mads) / n_pairs
     mean_lp_mad = sum(lp_mads) / n_pairs
     lp_to_raw_ratio = mean_lp_mad / max(mean_mad, 1e-6)
@@ -296,21 +356,47 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
     non_cut_mads = [m for m in mads if m <= 12.0]
     non_cut_mean_mad = (sum(non_cut_mads) / len(non_cut_mads)) if non_cut_mads else mean_mad
 
+    third = max(1, n_pairs // 3)
+    seg_slices = {
+        "head": mads[:third],
+        "mid": mads[third : max(third + 1, 2 * third)],
+        "tail": mads[max(third + 1, 2 * third) :] or mads[-third:],
+    }
+    seg_means = {k: round(sum(v) / max(1, len(v)), 3) for k, v in seg_slices.items()}
+
     metrics = {
         "sampled_frames": len(frames),
-        "duration_s": stream_info.get("duration_s"),
+        "duration_s": dur_s,
         "resolution": f"{stream_info.get('width')}x{stream_info.get('height')}",
+        "mean_luma": round(mean_luma, 3),
+        "max_luma": int(max_luma),
         "mean_mad": round(mean_mad, 3),
         "non_cut_mean_mad": round(non_cut_mean_mad, 3),
         "mean_lowpass_mad": round(mean_lp_mad, 3),
         "lowpass_to_raw_ratio": round(lp_to_raw_ratio, 3),
         "frozen_frame_ratio": round(frozen_ratio, 3),
         "hard_cut_count": hard_cut_pairs,
+        "head_mean_mad": seg_means["head"],
+        "mid_mean_mad": seg_means["mid"],
+        "tail_mean_mad": seg_means["tail"],
     }
+
+    # Rule 0: Pure black broken render
+    if mean_luma < 1.5 and max_luma < 8:
+        return _cache_and_return({
+            "ok": False,
+            "verdict": "REJECT_PURE_BLACK",
+            "code": "SLIDESHOW_REJECTED",
+            "user_notice": (
+                f"像素動態驗證退件：畫面為純黑（平均亮度 {mean_luma:.2f}，最大亮度 {max_luma}），"
+                "判定為算圖異常純黑輸出，不可作為電影成片交付。"
+            ),
+            "metrics": metrics,
+        })
 
     # Rule 1: Pure static or slideshow (hard cuts between frozen images)
     if frozen_ratio >= 0.70 or non_cut_mean_mad < 0.70:
-        return {
+        return _cache_and_return({
             "ok": False,
             "verdict": "REJECT_STATIC_SLIDESHOW",
             "code": "SLIDESHOW_REJECTED",
@@ -319,11 +405,31 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
                 "判定為靜態圖片或投影片播放，不可作為電影成片交付。"
             ),
             "metrics": metrics,
-        }
+        })
+
+    # Rule 1b: Full-clip head/mid/tail partial freeze guard (e.g. 14s video with last 6s frozen, F4.2)
+    if isinstance(dur_s, (int, float)) and dur_s >= 5.0 and n_pairs >= 9:
+        max_seg_mad = max(seg_means.values())
+        for seg_name, seg_vals in seg_slices.items():
+            if len(seg_vals) < 3:
+                continue
+            seg_fr = sum(1 for m in seg_vals if m < 0.50) / len(seg_vals)
+            seg_avg = sum(seg_vals) / len(seg_vals)
+            if seg_fr >= 0.85 and seg_avg < 0.35 and max_seg_mad >= 1.0:
+                return _cache_and_return({
+                    "ok": False,
+                    "verdict": "REJECT_PARTIAL_FREEZE",
+                    "code": "SLIDESHOW_REJECTED",
+                    "user_notice": (
+                        f"像素動態驗證退件：全片均勻取樣偵測到 {seg_name} 段畫面凍結"
+                        f"（該段平均變化 {seg_avg:.2f}，靜止比例 {seg_fr:.0%}），不可作為電影成片交付。"
+                    ),
+                    "metrics": metrics,
+                })
 
     # Rule 2: Static image + high-frequency particle/rain/noise overlay
     if mean_lp_mad < 0.85 and lp_to_raw_ratio < 0.45:
-        return {
+        return _cache_and_return({
             "ok": False,
             "verdict": "REJECT_PARTICLE_OVER_STATIC",
             "code": "SLIDESHOW_REJECTED",
@@ -332,11 +438,11 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
                 "背景與主體實質靜止，判定為靜態圖疊特效偽裝，不可作為電影成片交付。"
             ),
             "metrics": metrics,
-        }
+        })
 
     # Rule 3: Rigid global Ken Burns pan/zoom over a flat static image
     # Use pre-smoothed frames so resampling aliasing doesn't inflate Ken Burns residuals.
-    sframes, s_err = _decode_gray_frames(video_path, smooth=True)
+    sframes, s_err = _decode_gray_frames(video_path, smooth=True, duration_s=dur_s)
     if not s_err and len(sframes) >= 4 and shot_intent not in ("graphic",):
         stride = 2 if len(sframes) >= 5 else 1
         pair_starts = [0, len(sframes) // 4, len(sframes) // 2, max(0, len(sframes) - stride - 1)]
@@ -358,7 +464,7 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
             metrics["global_warped_mad"] = round(mean_warped_mad, 3)
             metrics["global_warp_residual_ratio"] = round(mean_warp_ratio, 3)
             if mean_warp_raw >= 1.5 and mean_warp_ratio <= 0.48 and mean_warped_mad <= 2.5:
-                return {
+                return _cache_and_return({
                     "ok": False,
                     "verdict": "REJECT_KEN_BURNS_PAN_ZOOM",
                     "code": "SLIDESHOW_REJECTED",
@@ -367,15 +473,15 @@ def analyze_video_content(video_path: Path, shot_intent: str = "motion") -> dict
                         "缺乏真實人物或物體獨立動作，判定為 Ken Burns 圖片平移縮放，不可作為電影成片交付。"
                     ),
                     "metrics": metrics,
-                }
+                })
 
-    return {
+    return _cache_and_return({
         "ok": True,
         "verdict": "PASS_REAL_MOTION",
         "code": "PASS",
         "user_notice": None,
         "metrics": metrics,
-    }
+    })
 
 
 def _resolve_shot_video_path(shot: dict, base_dir: Path | None) -> Path | None:
@@ -475,21 +581,41 @@ def verify_shot_motion(
     if not analysis["ok"]:
         allow_low = bool(shot.get("allow_low_motion") is True)
         reason = str(shot.get("low_motion_reason") or "").strip()
+        declared_intent = shot.get("production_intent")
+        mean_mad_val = float((analysis.get("metrics") or {}).get("mean_mad") or 0.0)
+        # F4.3: Allow declared detail OR performance low-motion with reason, while keeping hard freeze block (<0.15) on performance
         if (
             analysis["verdict"] == "REJECT_STATIC_SLIDESHOW"
-            and shot.get("production_intent") == "detail"  # Declared, never inferred: an exemption is a decision.
+            and declared_intent in ("detail", "performance")
             and allow_low
             and reason
+            and not (declared_intent == "performance" and mean_mad_val < HARD_FREEZE_MEAN_MAD)
         ):
             analysis = dict(analysis)
             analysis["ok"] = True
             analysis["verdict"] = "WARN_LOW_MOTION"
             analysis["code"] = "WARN_LOW_MOTION"
             analysis["warning"] = (
-                f"鏡頭 {sid} 屬於低動態特寫/空鏡（理由：{reason}），單鏡以 WARN_LOW_MOTION 放行，"
-                "但全片仍須符合至少 70% 真實動態鏡頭門檻。"
+                f"鏡頭 {sid} 屬於宣告低動態鏡頭（{declared_intent}，理由：{reason}，mean_mad={mean_mad_val:.3f}），"
+                "單鏡以 WARN_LOW_MOTION 放行，但全片仍須符合至少 70% 真實動態鏡頭門檻。"
             )
             return issues, analysis
+
+        # F4.4: Real M2/M3 shot with explicitly declared pan/tilt/zoom/dolly_zoom downgrades 2D similarity warp to warning
+        declared_cam = _declared_similarity_camera_move(shot)
+        if analysis["verdict"] == "REJECT_KEN_BURNS_PAN_ZOOM" and declared_cam:
+            m = analysis.get("metrics") or {}
+            analysis = dict(analysis)
+            analysis["ok"] = True
+            analysis["verdict"] = "WARN_DECLARED_CAMERA_WARP"
+            analysis["code"] = "WARN_DECLARED_CAMERA_WARP"
+            analysis["warning"] = (
+                f"鏡頭 {sid} 明確宣告運鏡 ({declared_cam}) 觸發全域 2D 相似變換相似性警告"
+                f"（raw_mad={m.get('global_warp_raw_mad')}, warped_mad={m.get('global_warped_mad')}, "
+                f"residual_ratio={m.get('global_warp_residual_ratio')}），因屬真實 {mclass} 引擎且已宣告運鏡，降級為 warning 放行。"
+            )
+            return issues, analysis
+
         issues.append({
             "shot_id": sid,
             "code": analysis["code"],
@@ -543,9 +669,15 @@ def verify_delivery(
 
     warnings: list[str] = []
     if delivery_mode == "film" and require_content_check and content_reports:
+        for sid, rep in content_reports.items():
+            if rep.get("verdict") == "WARN_DECLARED_CAMERA_WARP" and rep.get("warning"):
+                warnings.append(rep["warning"])
         warn_low = [sid for sid, rep in content_reports.items() if rep.get("verdict") == "WARN_LOW_MOTION"]
         if warn_low:
-            real_pass = sum(1 for rep in content_reports.values() if rep.get("verdict") == "PASS_REAL_MOTION")
+            real_pass = sum(
+                1 for rep in content_reports.values()
+                if rep.get("verdict") in ("PASS_REAL_MOTION", "WARN_DECLARED_CAMERA_WARP")
+            )
             real_ratio = real_pass / max(1, len(shots))
             for sid in warn_low:
                 w = content_reports[sid].get("warning")
@@ -581,6 +713,7 @@ def verify_delivery(
     user_notices = [e["user_notice"] for e in errors if e.get("user_notice")]
     return {
         "passed": passed,
+        "motion_gate_version": MOTION_GATE_VERSION,
         "delivery_mode": delivery_mode,
         "content_verification_enabled": bool(require_content_check and delivery_mode == "film"),
         "status": status,

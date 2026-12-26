@@ -12,6 +12,7 @@ import copy
 import json
 import mimetypes
 from pathlib import Path
+import re
 import sys
 import time
 import urllib.error
@@ -90,25 +91,83 @@ def apply_schema_args(workflow: dict, schema: dict, args: dict) -> dict:
     return graph
 
 
-def _pick_matching_option(current: str, options: list[str], keywords: tuple[str, ...]) -> str:
-    if not options or current in options:
-        return current
-    for kw in keywords:
-        for opt in options:
-            if isinstance(opt, str) and kw in opt.lower():
-                return opt
-    return current
-
-
-def _extract_required_choices(obj_info: dict, class_type: str, field: str) -> list[str]:
+def _extract_required_choices(obj_info: dict, class_type: str, field: str) -> list[str] | None:
     spec = (obj_info.get(class_type) or {}).get("input", {}).get("required", {}).get(field)
     if isinstance(spec, list) and spec and isinstance(spec[0], list):
         return [str(x) for x in spec[0] if isinstance(x, str)]
-    return []
+    return None
+
+
+def _lineage_signature(filename: str) -> dict:
+    """Extract strict family, major.minor version, and parameter scale from a model/VAE/CLIP filename."""
+    low = Path(str(filename or "")).name.lower()
+    family = None
+    for fam in ("umt5", "wan", "ltx", "gemma", "t5", "clip"):
+        if fam == "t5" and "umt5" in low:
+            continue
+        if fam in low:
+            family = fam
+            break
+    ver_match = re.search(r"(?:wan|ltx)[-_]?(\d+[._]\d+|\d{2})(?![0-9])", low)
+    version = None
+    if ver_match:
+        raw_v = ver_match.group(1).replace("_", ".")
+        if "." not in raw_v and len(raw_v) == 2:
+            raw_v = f"{raw_v[0]}.{raw_v[1]}"
+        version = raw_v
+    scales = set(re.findall(r"(?<![a-z0-9])(\d+(?:\.\d+)?b)(?![a-z0-9])", low))
+    return {"family": family, "version": version, "scales": scales}
+
+
+def _pick_strict_loader_option(current: str, options: list[str] | None) -> str:
+    """Pick an option from /object_info ONLY if it shares exact family, version, and parameter scale (F2.3)."""
+    if not options or current in options:
+        return current
+    target = _lineage_signature(current)
+    if not target["family"]:
+        return current
+    for opt in options:
+        if not isinstance(opt, str):
+            continue
+        cand = _lineage_signature(opt)
+        if cand["family"] != target["family"]:
+            continue
+        if target["version"] is not None and cand["version"] != target["version"]:
+            continue
+        if target["scales"] and cand["scales"] != target["scales"]:
+            continue
+        return opt
+    return current
+
+
+_LOADER_FIELDS = (
+    ("UNETLoader", "unet_name"),
+    ("UnetLoaderGGUF", "unet_name"),
+    ("CheckpointLoaderSimple", "ckpt_name"),
+    ("CLIPLoader", "clip_name"),
+    ("VAELoader", "vae_name"),
+)
+
+
+def find_incompatible_workflow_models(workflow: dict, obj_info: dict) -> list[str]:
+    """Return 'ClassType:filename' entries whose selected file is absent from live /object_info choices."""
+    incompatible: list[str] = []
+    for node in workflow.values():
+        if not isinstance(node, dict):
+            continue
+        cls = str(node.get("class_type") or "")
+        inputs = node.get("inputs") or {}
+        for loader_cls, field in _LOADER_FIELDS:
+            if cls == loader_cls and field in inputs:
+                choices = _extract_required_choices(obj_info, loader_cls, field)
+                selected = str(inputs.get(field) or "")
+                if choices is not None and selected not in choices:
+                    incompatible.append(f"{loader_cls}:{selected}")
+    return incompatible
 
 
 def adapt_workflow_to_server(workflow: dict, obj_info: dict, model_file: str | None = None) -> dict:
-    """Adapt loader nodes to the live ComfyUI server (GGUF loader swap + CLIP/VAE filename match)."""
+    """Adapt loader nodes strictly within /object_info choices without cross-version substitution (F2.3)."""
     graph = copy.deepcopy(workflow)
     is_gguf = isinstance(model_file, str) and model_file.lower().endswith(".gguf")
     for node in graph.values():
@@ -121,18 +180,30 @@ def adapt_workflow_to_server(workflow: dict, obj_info: dict, model_file: str | N
             if (is_gguf or unet_name.lower().endswith(".gguf")) and "UnetLoaderGGUF" in obj_info:
                 node["class_type"] = "UnetLoaderGGUF"
                 inputs.pop("weight_dtype", None)
-                if model_file:
-                    inputs["unet_name"] = model_file
+                gguf_choices = _extract_required_choices(obj_info, "UnetLoaderGGUF", "unet_name")
+                inputs["unet_name"] = _pick_strict_loader_option(unet_name, gguf_choices)
+            else:
+                unet_choices = _extract_required_choices(obj_info, "UNETLoader", "unet_name")
+                picked = _pick_strict_loader_option(unet_name, unet_choices)
+                if unet_choices and picked not in unet_choices and "UnetLoaderGGUF" in obj_info:
+                    gguf_choices = _extract_required_choices(obj_info, "UnetLoaderGGUF", "unet_name")
+                    gguf_picked = _pick_strict_loader_option(unet_name, gguf_choices)
+                    if gguf_choices and gguf_picked in gguf_choices and gguf_picked.lower().endswith(".gguf"):
+                        node["class_type"] = "UnetLoaderGGUF"
+                        inputs.pop("weight_dtype", None)
+                        inputs["unet_name"] = gguf_picked
+                        continue
+                inputs["unet_name"] = picked
+        elif cls == "CheckpointLoaderSimple" and "ckpt_name" in inputs:
+            ckpt_name = str(model_file or inputs.get("ckpt_name") or "")
+            choices = _extract_required_choices(obj_info, "CheckpointLoaderSimple", "ckpt_name")
+            inputs["ckpt_name"] = _pick_strict_loader_option(ckpt_name, choices)
         elif cls == "CLIPLoader" and "clip_name" in inputs:
             choices = _extract_required_choices(obj_info, "CLIPLoader", "clip_name")
-            inputs["clip_name"] = _pick_matching_option(
-                str(inputs["clip_name"]), choices, ("umt5", "t5", "wan", "gemma", "clip")
-            )
+            inputs["clip_name"] = _pick_strict_loader_option(str(inputs["clip_name"]), choices)
         elif cls == "VAELoader" and "vae_name" in inputs:
             choices = _extract_required_choices(obj_info, "VAELoader", "vae_name")
-            inputs["vae_name"] = _pick_matching_option(
-                str(inputs["vae_name"]), choices, ("wan2.2", "wan_2.2", "wan2.1", "wan", "ltx", "vae")
-            )
+            inputs["vae_name"] = _pick_strict_loader_option(str(inputs["vae_name"]), choices)
     return graph
 
 
@@ -143,7 +214,7 @@ def check_workflow_deps(
     model_file: str | None = None,
     require_gguf: bool = False,
 ) -> dict:
-    """Verify every class_type in the (server-adapted) workflow exists on the local ComfyUI server."""
+    """Verify every class_type and loader model in the (server-adapted) workflow exists on the local ComfyUI server."""
     base_url = validate_loopback_url(base_url)
     obj_info = _http_json(f"{base_url}/object_info", timeout=timeout)
     has_gguf_loader = "UnetLoaderGGUF" in obj_info
@@ -157,11 +228,13 @@ def check_workflow_deps(
     missing = [cls for cls in required_classes if cls not in obj_info]
     if needs_gguf and not has_gguf_loader and "UnetLoaderGGUF" not in missing:
         missing.append("UnetLoaderGGUF")
+    missing_models = find_incompatible_workflow_models(adapted, obj_info)
     return {
-        "ok": len(missing) == 0,
+        "ok": len(missing) == 0 and len(missing_models) == 0,
         "has_gguf_loader": has_gguf_loader,
         "required_nodes": required_classes,
         "missing_nodes": missing,
+        "missing_models": missing_models,
         "adapted_workflow": adapted,
     }
 
@@ -204,7 +277,7 @@ class ComfyUIAdapter(BaseAdapter):
         workflow_path: Path | str | None = None,
         schema_path: Path | str | None = None,
         poll_interval_s: float = 1.0,
-        timeout_s: float = 600.0,
+        timeout_s: float | None = None,
         override_params: dict | None = None,
     ):
         super().__init__(base_dir=base_dir, ledger=ledger)
@@ -212,7 +285,8 @@ class ComfyUIAdapter(BaseAdapter):
         self.workflow_path = Path(workflow_path) if workflow_path else None
         self.schema_path = Path(schema_path) if schema_path else None
         self.poll_interval_s = float(poll_interval_s)
-        self.timeout_s = float(timeout_s)
+        self._explicit_timeout_s = float(timeout_s) if timeout_s is not None else None
+        self.timeout_s = float(timeout_s) if timeout_s is not None else 600.0
         self.override_params = dict(override_params or {})
 
     def capabilities(self):
@@ -238,10 +312,16 @@ class ComfyUIAdapter(BaseAdapter):
         if not self.workflow_path or not self.workflow_path.is_file():
             raise ValueError("WORKFLOW_NOT_FOUND")
         workflow = json.loads(self.workflow_path.read_text(encoding="utf-8"))
+        model_file = self.override_params.get("model_file")
+        if self.schema_path and self.schema_path.is_file():
+            schema = json.loads(self.schema_path.read_text(encoding="utf-8"))
+            if "model_file" in (schema.get("parameters") or {}):
+                workflow = apply_schema_args(workflow, schema, {"model_file": model_file})
+                model_file = None
         res = check_workflow_deps(
             self.server_url,
             workflow,
-            model_file=self.override_params.get("model_file"),
+            model_file=model_file,
             require_gguf=require_gguf,
         )
         return {k: v for k, v in res.items() if k != "adapted_workflow"}
@@ -254,11 +334,25 @@ class ComfyUIAdapter(BaseAdapter):
 
         workflow = json.loads(self.workflow_path.read_text(encoding="utf-8"))
         schema = json.loads(self.schema_path.read_text(encoding="utf-8"))
+        model_spec = (schema.get("parameters") or {}).get("model_file")
+        model_file = self.override_params.get("model_file")
+        if model_spec:
+            workflow = apply_schema_args(workflow, schema, {"model_file": model_file})
 
-        deps = check_workflow_deps(self.server_url, workflow, model_file=self.override_params.get("model_file"))
+        deps = check_workflow_deps(self.server_url, workflow, model_file=None if model_spec else model_file)
         if not deps["ok"]:
-            raise RuntimeError(f"MISSING_COMFY_NODES:{','.join(deps['missing_nodes'])}")
+            if deps.get("missing_nodes"):
+                raise RuntimeError("MISSING_COMFY_NODES")
+            raise RuntimeError("INCOMPATIBLE_COMFY_MODELS")
         workflow = deps.get("adapted_workflow") or workflow
+        if model_spec:
+            model_file = workflow[str(model_spec["node_id"])]["inputs"].get(str(model_spec["field"]))
+
+        effective_timeout_s = (
+            self._explicit_timeout_s
+            if self._explicit_timeout_s is not None
+            else float(schema.get("default_timeout_s") or self.timeout_s or 600.0)
+        )
 
         fps = int(self.override_params.get("fps") or schema.get("default_fps", 24))
         frames = int(self.override_params.get("frames") or max(9, int(round(req.duration_s * fps)) + 1))
@@ -268,7 +362,7 @@ class ComfyUIAdapter(BaseAdapter):
             "frames": frames,
             "fps": fps,
         }
-        for key in ("width", "height", "steps", "negative_prompt", "model_file"):
+        for key in ("width", "height", "steps", "negative_prompt"):
             if key in self.override_params and self.override_params[key] is not None:
                 args[key] = self.override_params[key]
 
@@ -292,10 +386,20 @@ class ComfyUIAdapter(BaseAdapter):
         if not prompt_id:
             raise RuntimeError("COMFYUI_SUBMIT_FAILED")
 
-        deadline = time.monotonic() + self.timeout_s
+        deadline = time.monotonic() + effective_timeout_s
         media_ref = None
         while time.monotonic() < deadline:
-            hist = _http_json(f"{self.server_url}/history/{prompt_id}", timeout=15.0)
+            try:
+                hist = _http_json(
+                    f"{self.server_url}/history/{prompt_id}",
+                    timeout=min(15.0, max(0.01, deadline - time.monotonic())),
+                )
+            except TimeoutError:
+                hist = {}
+            except urllib.error.URLError as exc:
+                if not isinstance(exc.reason, TimeoutError):
+                    raise
+                hist = {}
             entry = hist.get(prompt_id)
             if isinstance(entry, dict):
                 status = entry.get("status") or {}
@@ -346,7 +450,7 @@ class ComfyUIAdapter(BaseAdapter):
             ok=True,
             shot_id=req.shot_id,
             adapter="comfyui",
-            model_version=str(args.get("model_file") or schema.get("model_name", "comfyui-workflow")),
+            model_version=str(model_file or schema.get("model_name", "comfyui-workflow")),
             output_path=Path(to_posix_rel(self.base, path)),
             actual_duration_s=actual_duration_s,
             resolution=res_str,

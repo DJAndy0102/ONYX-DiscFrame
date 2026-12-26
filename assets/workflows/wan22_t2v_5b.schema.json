@@ -8,7 +8,12 @@
   "recommended_vram_gb": 16,
   "default_fps": 24,
   "default_resolution": "1280x704",
-  "notes": "Pure text-to-video variant of Wan 2.2 TI2V-5B (omits LoadImage/start_image so shots without a start frame execute cleanly). Automatically switches node 1 to UnetLoaderGGUF when a .gguf model is matched.",
+  "frame_step": 4,
+  "size_multiple": 16,
+  "default_timeout_s": 600,
+  "accepted_formats": ["safetensors", "gguf", "fp8", "int8"],
+  "allowed_model_patterns": ["*wan2.2*5b*", "*wan2_2*5b*", "*wan22*5b*"],
+  "notes": "Pure text-to-video variant of Wan 2.2 TI2V-5B (omits LoadImage/start_image so shots without a start frame execute cleanly). Frame length follows 4n+1 (frame_step=4). Automatically switches node 1 to UnetLoaderGGUF when a .gguf model is matched.",
   "models": [
     {
       "name": "wan2.2_ti2v_5B_fp16.safetensors",
