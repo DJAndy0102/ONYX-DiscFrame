@@ -88,16 +88,37 @@ class Release(unittest.TestCase):
             with self.assertRaises(ValueError):
                 safe_rel_path(self.base,raw)
 
-    def test_extended_windows_prefix_is_the_same_folder(self):
-        # resolve() keeps the prefix when another process removes the folder during the check.
-        extended, unc = '\\\\?\\', '\\\\?\\UNC\\'
-        cases = [(r'C:\w\demo', r'C:\w', True), (extended+r'C:\w\demo', r'C:\w', True),
-                 (r'C:\w\demo', extended+r'C:\w', True), (unc+r'nas\w\demo', '\\\\'+r'nas\w', True),
-                 (extended+r'C:\w2\demo', r'C:\w', False), (extended+r'D:\w\demo', r'C:\w', False),
-                 (extended+r'C:\outside', r'C:\w', False), (unc+r'other\w\demo', '\\\\'+r'nas\w', False)]
-        for path, base, inside in cases:
-            with self.subTest(path=path, base=base):
-                self.assertEqual(paths._inside(PureWindowsPath(path), PureWindowsPath(base)), inside)
+    def test_one_spelling_for_an_extended_windows_path(self):
+        ext, unc = '\\\\?\\', '\\\\?\\UNC\\'
+        long = r'C:\w' + r'\folder' * 40
+        for text, expected in ((r'C:\w\demo', r'C:\w\demo'), (ext+r'C:\w\demo', r'C:\w\demo'),
+                               (unc+r'nas\w\demo', '\\\\'+r'nas\w\demo'),
+                               # No ordinary spelling names the same file, so the prefix must stay.
+                               (ext+r'C:\w\demo.', ext+r'C:\w\demo.'), (ext+r'C:\w\a \b', ext+r'C:\w\a \b'),
+                               (ext+r'C:\w\NUL', ext+r'C:\w\NUL'), (ext+long, ext+long),
+                               ('/srv/demo', '/srv/demo')):
+            with self.subTest(text=text):
+                self.assertEqual(paths._plain_form(text), expected)
+
+    def test_folder_removed_during_the_check(self):
+        """What Windows returns when another writer removes the folder while it is being resolved."""
+        class Vanishing(PureWindowsPath):
+            where = {}
+            def resolve(self):
+                return Vanishing(self.where.get(str(self), str(self)))
+            def is_symlink(self):
+                return False
+        ext = '\\\\?\\'
+        inside, outside = r'C:\w\demo\preview', r'C:\elsewhere\preview'
+        with patch.object(paths, 'Path', Vanishing):
+            Vanishing.where = {inside: ext+inside}
+            self.assertEqual(str(safe_rel_path(r'C:\w', 'demo/preview')), inside)
+            self.assertEqual(str(safe_rel_path(inside, 'builds')), inside+r'\builds')
+            self.assertEqual(paths.to_posix_rel(r'C:\w', inside), 'demo/preview')
+            for target in (outside, ext+outside, ext+r'D:\w\demo\preview', ext+r'C:\w2\preview', ext+r'UNC\nas\w\demo'):
+                with self.subTest(target=target), self.assertRaisesRegex(ValueError, 'PATH_ESCAPE'):
+                    Vanishing.where = {inside: target}
+                    safe_rel_path(r'C:\w', 'demo/preview')
 
     def test_symlink(self):
         try:
