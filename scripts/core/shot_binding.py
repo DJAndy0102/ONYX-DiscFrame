@@ -314,6 +314,6 @@ def inject_html_context(html: str, context: dict) -> str:
 def is_same_text(a: Path, b: Path) -> bool:
     """True when two templates are the same file apart from line endings."""
     try:
-        return a.read_bytes().replace(b"\r\n", b"\n") == b.read_bytes().replace(b"\r\n", b"\n")
+        return a.read_bytes().replace(b"\r", b"") == b.read_bytes().replace(b"\r", b"")
     except OSError:
         return False

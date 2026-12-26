@@ -260,7 +260,7 @@ class BlenderFallbackTests(CoreDefectCase):
         cli, calls = self.engine("blender", ["real"])
         plan = {"shots": [full_shot()]}
         renamed = self.work / "totally_my_scene.py"
-        renamed.write_bytes((WORKFLOWS / "blender_shot_template.py").read_bytes().replace(b"\n", b"\r\n"))
+        renamed.write_bytes((WORKFLOWS / "blender_shot_template.py").read_bytes().replace(b"\r", b"").replace(b"\n", b"\r\n"))
         for script in (None, renamed):
             res = self.produce(plan, self.probe(blender=cli), blender_script=script)
             self.assertFalse(res["ok"])
