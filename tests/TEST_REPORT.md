@@ -3,32 +3,46 @@
 ## V1.0.0 source corrections (2026-12-26)
 
 GitHub Actions `offline-checks` on the correction branch, commit
-[`81e3700`](https://github.com/DJAndy0102/ONYX-DiscFrame/commit/81e3700):
+[`f302de3`](https://github.com/DJAndy0102/ONYX-DiscFrame/commit/f302de3):
 **13/13 jobs succeeded** in
-[run 51905205576](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/51905205576).
-Each job discovered 182 tests: the original 145, one audio test that discovery
-had always skipped, and 36 new ones.
+[run 51909466261](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/51909466261).
+Each job discovered 187 tests: the original 145, one audio test that discovery
+had always skipped, and 41 new ones.
 
 | Environment | Python | Jobs passed | Unit/integration results per job |
 |---|---|---:|---|
-| Ubuntu | 3.10, 3.11, 3.12, 3.13 | 4/4 | 182 passed, 0 failed |
-| macOS | 3.10, 3.11, 3.12, 3.13 | 4/4 | 182 passed, 0 failed |
-| Windows | 3.10, 3.11, 3.12, 3.13 | 4/4 | 181 passed, 1 expected skip, 0 failed |
-| Debian 12 | system Python | 1/1 | 182 passed, 0 failed |
+| Ubuntu | 3.10, 3.11, 3.12, 3.13 | 4/4 | 187 passed, 0 failed |
+| macOS | 3.10, 3.11, 3.12, 3.13 | 4/4 | 187 passed, 0 failed |
+| Windows | 3.10, 3.11, 3.12, 3.13 | 4/4 | 186 passed, 1 expected skip, 0 failed |
+| Debian 12 | system Python | 1/1 | 187 passed, 0 failed |
 
 Every job also passed the benchmark self-test (six of six traps caught) and
-the offline demo. Of the 36 new tests, 26 fail on the original V1.0.0 code.
+the offline demo.
 
-**One intermittent failure.** On the merge commit `69d9db0`, the Windows /
-Python 3.13 job of
+**Windows race, found and fixed.** The Windows / Python 3.13 job of
 [run 51906106812](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/51906106812)
 failed one of the original tests, `test_publication.Publication.test_six_first`:
-one of six simultaneous first writers was refused with `PATH_ESCAPE` instead of
-`OUTPUT_EXISTS`. The identical source tree passed 13/13 in
-[run 51906046547](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/51906046547).
-The code under that test is unchanged since the `v1.0.0` tag. The likely cause,
-reproduced only by simulating Windows path resolution, is listed under
-[known limits](../docs/implementation-status.md#known-limits). It is not fixed.
+one of six simultaneous first writers got `PATH_ESCAPE` instead of
+`OUTPUT_EXISTS`. A losing writer removes its own empty folder. If another writer
+resolves that folder at the same moment, Windows returns the extended `\\?\`
+spelling, or the NTFS deletion area `$Extend\$Deleted`. `safe_rel_path`, called
+from `scripts/demo.py`, then took an inside folder for an outside one. The code
+was the same in the `v1.0.0` tag.
+
+The test was repeated on Windows runners, three processes at a time, in
+[run 51908467983](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/51908467983):
+
+| Python | Code | Runs of `test_six_first` | Runs with a false `PATH_ESCAPE` |
+|---|---|---:|---:|
+| 3.13.17 | before (`ef83ce7`) | 3,942 | 50 |
+| 3.13.17 | fixed | 3,749 | 0 |
+| 3.10.11 | before (`ef83ce7`) | 3,700 | 64 |
+| 3.10.11 | fixed | 3,639 | 0 |
+
+The fixed code had no failure of any other kind in these runs: each time one
+writer won and five got `OUTPUT_EXISTS`. The containment check is unchanged.
+Paths that really leave the base folder are still refused, also in their
+extended spellings.
 
 **Simulated.** `tests/test_v1_core_defects.py` uses stand-in engines: a local
 HTTP server that answers like ComfyUI, and scripts that answer like the
