@@ -43,6 +43,9 @@ example.
 
 - The scene decision card is a record. Rendering, assembly and the motion gate
   do not read it. Its edit points must be carried out in an editor.
+- HyperFrames `graphic` shots do not render with the published CLI: it takes a
+  project folder, and the adapter gives it a file. Render the graphic with
+  HyperFrames yourself and add the clip.
 - ComfyUI film rendering has not passed a real-machine acceptance. The Blender
   route has.
 - The motion gate does not detect objects that pass through each other. Look at

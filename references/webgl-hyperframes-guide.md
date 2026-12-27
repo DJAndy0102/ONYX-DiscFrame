@@ -21,6 +21,13 @@ HyperFrames turns a plain HTML/CSS/JS composition (with `data-start`, `data-dura
   - Supports **Three.js / WebGL**, **GSAP**, **Lottie**, **CSS / WAAPI**, and **Canvas2D** via seekable frame adapters.
 
 ### Direct CLI / Adapter Invocation
+
+**Known limitation:** the adapter gives the CLI a file, but the published CLI
+takes a project folder, so the command below fails with it. Put the composition
+in a folder as `index.html`, run `hyperframes render <folder> --output <clip.mp4>`,
+and add the clip to the film. The bundled template has no `data-composition-id`
+root, so the CLI refuses it. Use your own composition.
+
 ```bash
 # Via ONYX lightweight adapter (enforces safe paths, dry-run, and M2 provenance)
 python scripts/adapters/hyperframes_adapter.py \

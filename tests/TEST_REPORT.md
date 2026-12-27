@@ -1,9 +1,9 @@
 # Test Report — ONYX DiscFrame V1
 
-## V1.0.2 candidate (2026-12-27, not released)
+## V1.0.2 (2026-12-27)
 
-The platform results and scan logs belong to the exact commit under review.
-Read them from the [`offline-checks`](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/workflows/ci.yml)
+The platform results and scan logs belong to the exact commit that is reviewed
+and tagged. Read them from the [`offline-checks`](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/workflows/ci.yml)
 and [`hol-plugin-scanner`](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/workflows/hol-plugin-scanner.yml)
 runs of that commit. The results below are for the commits named in them.
 
@@ -12,12 +12,34 @@ runs of that commit. The results below are for the commits named in them.
 | 13 platform jobs, 224 tests each | `0d50635` | [13 of 13 passed](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52067547960) |
 | HOL scanner 3.63.0, folder `onyx-discframe` | `0d50635` | [100 of 100, no findings](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52067548062) |
 | HOL scanner 3.63.0, folder `contributed` | `0d50635` | 94 of 100, one medium finding: folder name and skill name differ |
+| 13 platform jobs, 251 tests each | `01b57ab` | [13 of 13 passed](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52103817115) |
+| HOL scanner 3.63.0, both folder names | `01b57ab` | [100 and 94 of 100](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52103817089), same single finding |
 | Gate test: one action moved back to a tag | temporary commit | [90 of 100, refused as intended](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52067690191) |
 
 The test that speaks real dialogue with an installed system voice ran and passed
 on the Windows and macOS jobs. Linux jobs have no system voice and skip it.
 
-**Directing comparison.** Three prompts from `tests/evals/evals.json`, three runs
+**Skipped tests.** `test_executable` checks a Unix file permission, so every
+Windows run skips it. `test_symlink` needs the right to create symbolic links. A
+normal Windows account without Developer Mode lacks it and skips the test. The
+hosted Windows machines have it and run the test.
+
+**Real Blender and HyperFrames, on Linux.** Run on `01b57ab` with Blender 4.0.2
+and HyperFrames 0.10.78 from npm, without a GPU.
+
+| Check | Result |
+|---|---|
+| Blender adapter: five prompts with Chinese, spaces, symbols or a leading dash | 5 of 5 rendered, text received unchanged |
+| `--render` production of two Blender shots with Chinese, emoji and symbols in their IDs | film delivered |
+| HyperFrames started the way the adapter starts it, given a project folder | rendered |
+| HyperFrames `graphic` shot through the adapter as shipped | **failed**: the CLI takes a folder, the adapter gives it a file |
+
+V1.0.1 fails the last check in the same way. The production run does not hide
+it: the shot goes to the user's own Blender script if there is one, and is
+refused otherwise. The error text says FFmpeg, although HyperFrames failed.
+
+**Directing comparison.** This is the builder's own evaluation, not an
+independent one. Three prompts from `tests/evals/evals.json`, three runs
 each, V1.0.1 against the candidate at `31654b4`. A run passes when every
 expectation is met.
 
@@ -45,7 +67,8 @@ Read these numbers with care:
 - All 14 cards pass `check_scene.py`, which checks structure only.
 
 **Not verified.** No film was generated or watched for this comparison, so
-artistic quality is unproven. The scanner's optional Cisco deep skill scan did not run because
+artistic quality is unproven. Real Blender and HyperFrames were not run on
+Windows or macOS for this version. The scanner's optional Cisco deep skill scan did not run because
 it is not installed. The real-machine limits listed under V1.0.1 still apply.
 
 ## V1.0.1 (2026-12-26)

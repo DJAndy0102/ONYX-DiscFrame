@@ -1,15 +1,15 @@
 # Changelog
 
-## V1.0.2 candidate (not released)
+## V1.0.2
 
-Under review. Nothing here is in the `v1.0.1` tag or its download.
+Released only once a `v1.0.2` tag exists. Until then this is a candidate under review. Nothing here is in the `v1.0.1` tag or its download.
 
 **Safety and operations**
 
 - Every GitHub Action is pinned to a full commit SHA, and Dependabot checks for updates weekly.
 - The official HOL scanner runs on every pull request and every push to `main`. The gate is a score of 95 with nothing at high severity or above. Reporting to HOL, online probing and extra permissions stay off.
 - Dialogue text is handled more strictly on its way to the Windows and macOS system voices. Update if you use the system voices.
-- Local programs are found only in the full folder paths on `PATH` and started by full path. System programs come from the system folder. On Windows, Blender, FFmpeg and Node.js must be `.exe` files. A HyperFrames install from npm keeps working.
+- Local programs are found only in the full folder paths on `PATH` and started by full path. System programs come from the system folder. On Windows, Blender, FFmpeg and Node.js must be `.exe` files. A HyperFrames install from npm is still found and started. See the known limitations for what it can render.
 - A shot ID must be usable as a file name before it can be rendered. Chinese, other Unicode, spaces and most punctuation stay valid. The validator warns about the rest with `BAD_SHOT_ID`.
 - `SECURITY.md` explains private reporting. `docs/security-scan.md` explains the scan records and the release package checks. Tests check the skill name, folder names, letter case, front matter and referenced paths.
 
@@ -20,6 +20,11 @@ Under review. Nothing here is in the `v1.0.1` tag or its download.
 - Conflicting advice on shot length, action cuts and sound overlaps is settled. The 2 to 8 second rule belongs to generation. Cut length follows what the viewer needs.
 
 **Not included**: a recut command, J-cuts or L-cuts in the bundled assembler, and any change to the shotlist contract. Existing projects work as before. See the [test report](tests/TEST_REPORT.md) for what was run and what was not.
+
+**Known limitations**
+
+- `graphic` shots do not render with the published HyperFrames CLI. It takes a project folder, and the bundled adapter gives it a file. V1.0.1 behaves the same. Such a shot is refused, or drawn by your own Blender script if you gave one. Until this is fixed, render the graphic with HyperFrames yourself and add the clip.
+- A `graphic` shot fails in HyperFrames when its shot ID ends in a space or a period. Leave those off the end of the ID.
 
 ## V1.0.1
 
