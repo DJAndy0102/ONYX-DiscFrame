@@ -107,7 +107,8 @@ technical checklist to the user.
 
 - For framing or reframing, read [camera and lens](references/cinematography-camera-lens.md). Choose a viewpoint, then a field of view. Perspective changes with camera position.
 - For a look or product, read [light and material](references/lighting-color-material-science.md). Keep the source direction and surface highlights consistent.
-- For acting or cut timing, read [performance](references/performance-rhythm-directing.md). Translate the emotional turn into one visible beat.
+- Before splitting a scene into shots, read [narrative and montage](references/narrative-montage.md): why it moves, cuts or holds.
+- For acting, read [performance](references/performance-rhythm-directing.md). Translate the emotional turn into one visible beat.
 - Before generation or retakes, read [keyframes](references/ai-cinema-workflow-keyframes.md) and [capability provisioning](references/capability-provisioning.md). Use host-confirmed or locally probed capabilities and existing approvals.
 - For zero-cost OS-native TTS and hardware-accelerated FFmpeg encoding on Windows/macOS, read [OS native media guide](references/os-native-media-guide.md).
 - For script-driven 3D scenes in Blender (`M2_3D_RENDER`), read [Blender script-to-scene guide](references/blender-script-to-scene-guide.md).
@@ -151,8 +152,10 @@ file; it is also the resume point (see `references/resume-and-versioning.md`).
    `verified_visual_anchors`, `forbidden_drift`, `grounding_sources`).
    Adjacent spaces share no furniture. Produce empty scene plates if the
    image tool supports references. See `references/geography-and-camera.md`.
-3. **Storyboard with timed beats**: split by the hard rules. Crossing spaces
-   uses leave → threshold → establishing/master → close-ups. Each shot carries
+3. **Storyboard with timed beats**: for each scene with a turn, first fill a
+   decision card (`references/narrative-montage.md`, `scripts/check_scene.py`).
+   Then split by the hard rules. Crossing spaces uses leave → threshold →
+   establishing/master → close-ups. Each shot carries
    timed beats (start–end seconds, one action + camera note per beat, each
    ≈10 s or less), asset bindings, sound design, and continuity-ledger
    deltas. Long takes are ≈10 s beats joined by cuts or a capped extension
@@ -190,8 +193,8 @@ file; it is also the resume point (see `references/resume-and-versioning.md`).
    Preserve native audio; use manifest `audio_tracks` for timed music, ambience,
    effects and dialogue. Use `--reencode` for heterogeneous clips. Existing
    output is protected unless an authorized `--overwrite` is explicit.
-   Three audio layers: continuous bed, per-shot effects, dialogue.
-   J/L-cuts glue space transitions. Subtitles post-production, safe areas.
+   Follow the scene cards; keep every must-keep event. Three audio layers: bed,
+   per-shot effects, dialogue. Subtitles post-production, safe areas.
    Unified grade (`references/lighting-composition-color.md`).
 9. **Continuity + provenance pass**: reconcile the long-form ledger
    (character/wardrobe/props/scene/time/story) across the whole film
@@ -228,9 +231,10 @@ parameters do.
   registry binding, timed beats, extension chains, sound suppression, 3D
   blockout spec, multi-keyframe sheet, VBench-style QC, rights/provenance gate
 - `references/performance-staging-rhythm.md` — playable actions, blocking,
-  depth layers, shot-length curve, information order
+  depth layers, shot-length curve
 - `references/longform-continuity-ledger.md` — character/wardrobe/props/
   scene/time/story state across scenes and sessions
+- `references/narrative-montage.md` — scene intent, six montage methods, review
 - `docs/tool-requirements.md`, `docs/compatibility.md`,
   `docs/implementation-status.md`, `docs/sources-and-licenses.md`
 

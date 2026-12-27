@@ -3,8 +3,7 @@
 ## Cutting
 
 - Cut on action or emotion. Cut mid-gesture only when the next shot repeats
-  the movement. Record the reason in `cut_reason`: new space, new information,
-  reaction, time skip, insert.
+  the movement. Record the reason in `cut_reason` (see `narrative-montage.md`).
 - **Match cut**: composition/action/sound bridges two shots.
 - **Insert/cutaway**: cover omitted travel, hard actions, or dialogue edits.
 - **J-cut**: next scene's sound starts before the picture (restaurant murmur

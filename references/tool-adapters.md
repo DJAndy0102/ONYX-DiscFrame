@@ -40,6 +40,21 @@ Model-family prompt shaping (verify current official docs before generating):
 - **Runway-style image-to-video**: the image already says what it looks like; prompt describes motion only.
 - **Seedance-style**: reference tags + timeline segments; keep one action per segment.
 
+### Say what the tool cannot carry
+
+Mark each requirement `native`, `prompt`, `post` or `cannot` for the chosen
+tool before generating. Typical starting points, to be checked every time:
+
+| Decision | Usual carrier | If the tool cannot |
+|---|---|---|
+| Framing, one camera move | `native` or `prompt` | Use a start frame; lock the camera |
+| One visible reaction | `prompt` | Hold a still face; let sound carry it |
+| Two reactions in order | `prompt`, fragile | Split into two shots |
+| Exact cut point | `post` | Generate longer, trim in the edit |
+| Sound before picture | `post` | Make the sound separately, overlap in an editor |
+| Who knows what | shot order | Never write it in the prompt |
+| Repeated identical sound | `post` | Reuse one master recording |
+
 ## Motion Fidelity & Degradation levels (promise only what the level supports)
 
 - **L3 Film (`M3_NEURAL_VIDEO`)**: true neural video + audio + edit → finished film (passes `motion_gate.py --mode film`).
