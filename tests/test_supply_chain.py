@@ -27,6 +27,18 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("package-ecosystem: github-actions\n", text)
         self.assertIn("interval: weekly\n", text)
 
+    def test_scanner_gate_uses_install_folder_name(self):
+        flow = (ROOT / ".github/workflows/hol-plugin-scanner.yml").read_text(encoding="utf-8")
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        name = re.search(r"(?m)^name:\s*(\S+)$", skill).group(1)
+        gate, record = flow.split("  catalog-view:\n")
+        self.assertIn(f"path: {name}\n", gate)
+        self.assertIn("plugin_dir: ${{ github.workspace }}/" + name + "\n", gate)
+        self.assertGreaterEqual(int(re.search(r"min_score: (\d+)", gate).group(1)), 95)
+        self.assertRegex(gate, r"fail_on_severity: (high|medium|low|info)\b")
+        self.assertNotIn("min_score", record)
+        self.assertNotIn("continue-on-error", flow)
+
 
 if __name__ == "__main__":
     unittest.main()
