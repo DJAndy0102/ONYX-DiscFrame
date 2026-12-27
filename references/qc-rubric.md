@@ -14,7 +14,7 @@
   composed; no drift/spin/through-object moves.
 - **Light/color**: key direction and palette match the scene design; face
   readable; no exposure pumping.
-- **Audio**: bed continuous, effects match materials/actions, dialogue
+- **Audio**: bed continuous unless silence is planned, effects match materials/actions, dialogue
   wording verified by listening or transcription (else label unverified).
 - **Technical**: duration, aspect, resolution as declared; no generated
   subtitles/watermarks/text artifacts.
