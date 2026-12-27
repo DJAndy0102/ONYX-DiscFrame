@@ -1,5 +1,24 @@
 # Changelog
 
+## V1.0.2 candidate (not released)
+
+Under review. Nothing here is in the `v1.0.1` tag or its download.
+
+**Safety and operations**
+
+- Every GitHub Action is pinned to a full commit SHA, and Dependabot checks for updates weekly.
+- The official HOL scanner runs on every pull request and every push to `main`. The gate is a score of 95 with nothing at high severity or above. Reporting to HOL, online probing and extra permissions stay off.
+- Dialogue text is handled more strictly on its way to the Windows and macOS system voices. Update if you use the system voices.
+- `SECURITY.md` explains private reporting. `docs/security-scan.md` explains the scan records and the release package checks. Tests check the skill name, folder names, letter case, front matter and referenced paths.
+
+**Directing**
+
+- An optional scene decision card (`schemas/scene-decision.schema.json`) records what a scene must do, who knows what, why each shot stays, where to hold or cut, and what the edit still has to do. `scripts/check_scene.py` checks its structure and references. It cannot judge taste, and a card never changes how the pipeline renders or assembles.
+- `references/narrative-montage.md` teaches the choice between six montage methods: narrative, parallel, cross-cut, contrast, rhythmic and metaphor. It names at least one rejected method, and it covers story turns, information gaps, holds and silence, acting reactions, and translation to different video tools.
+- Conflicting advice on shot length, action cuts and sound overlaps is settled. The 2 to 8 second rule belongs to generation. Cut length follows what the viewer needs.
+
+**Not included**: a recut command, J-cuts or L-cuts in the bundled assembler, and any change to the shotlist contract. Existing projects work as before. See the [test report](tests/TEST_REPORT.md) for what was run and what was not.
+
 ## V1.0.1
 
 Local generation preflight, per-shot resume, audio routing, motion checks and the split between technical and human review.
