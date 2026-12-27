@@ -24,19 +24,20 @@ Windows run skips it. `test_symlink` needs the right to create symbolic links. A
 normal Windows account without Developer Mode lacks it and skips the test. The
 hosted Windows machines have it and run the test.
 
-**Real Blender and HyperFrames, on Linux.** Run on `01b57ab` with Blender 4.0.2
+**Real Blender and HyperFrames, on Linux.** Run on `6e152bb` with Blender 4.0.2
 and HyperFrames 0.10.78 from npm, without a GPU.
 
 | Check | Result |
 |---|---|
 | Blender adapter: five prompts with Chinese, spaces, symbols or a leading dash | 5 of 5 rendered, text received unchanged |
-| `--render` production of two Blender shots with Chinese, emoji and symbols in their IDs | film delivered |
-| HyperFrames started the way the adapter starts it, given a project folder | rendered |
-| HyperFrames `graphic` shot through the adapter as shipped | **failed**: the CLI takes a folder, the adapter gives it a file |
+| Production of four `graphic` shots, no Blender on the machine. IDs with Chinese, emoji, symbols, a space at the end, a period at the end | film delivered, all four drawn by HyperFrames |
+| The same four shots plus one Blender shot | film delivered |
+| HyperFrames adapter with a page not named `index.html`, and with the bundled page | rendered |
+| HyperFrames adapter with CLI versions 0.4.18 and 0.8.189 | rendered |
 
-V1.0.1 fails the last check in the same way. The production run does not hide
-it: the shot goes to the user's own Blender script if there is one, and is
-refused otherwise. The error text says FFmpeg, although HyperFrames failed.
+At `ff3c152` the same four `graphic` shots all failed, as in V1.0.1. The page
+used here is a small test card. It proves the route works, not that a picture is
+good.
 
 **Directing comparison.** This is the builder's own evaluation, not an
 independent one. Three prompts from `tests/evals/evals.json`, three runs
@@ -64,7 +65,10 @@ Read these numbers with care:
   the candidate, outside the gate. It chose parallel, cross-cut, contrast and
   rhythmic where those were intended. For the scene written for metaphor it chose
   contrast and gave a reason. Metaphor has not been seen as a chosen method.
-- All 14 cards pass `check_scene.py`, which checks structure only.
+- All 14 cards pass `check_scene.py`, also after it became stricter about must-keep
+  events. It checks structure only.
+- `SKILL.md` and the prompt notes changed after `31654b4`. The comparison was not
+  run again.
 
 **Not verified.** No film was generated or watched for this comparison, so
 artistic quality is unproven. Real Blender and HyperFrames were not run on

@@ -2,14 +2,14 @@
 
 ## V1.0.2
 
-Released only once a `v1.0.2` tag exists. Until then this is a candidate under review. Nothing here is in the `v1.0.1` tag or its download.
+The `v1.0.2` tag is the release. Nothing here is in the `v1.0.1` tag or its download.
 
 **Safety and operations**
 
-- Every GitHub Action is pinned to a full commit SHA, and Dependabot checks for updates weekly.
+- Every GitHub Action is pinned to a full commit SHA and runs on Node.js 24. Dependabot checks for updates weekly.
 - The official HOL scanner runs on every pull request and every push to `main`. The gate is a score of 95 with nothing at high severity or above. Reporting to HOL, online probing and extra permissions stay off.
 - Dialogue text is handled more strictly on its way to the Windows and macOS system voices. Update if you use the system voices.
-- Local programs are found only in the full folder paths on `PATH` and started by full path. System programs come from the system folder. On Windows, Blender, FFmpeg and Node.js must be `.exe` files. A HyperFrames install from npm is still found and started. See the known limitations for what it can render.
+- Local programs are found only in the full folder paths on `PATH` and started by full path. System programs come from the system folder. On Windows, Blender, FFmpeg and Node.js must be `.exe` files. A HyperFrames install from npm is still found and started.
 - A shot ID must be usable as a file name before it can be rendered. Chinese, other Unicode, spaces and most punctuation stay valid. The validator warns about the rest with `BAD_SHOT_ID`.
 - `SECURITY.md` explains private reporting. `docs/security-scan.md` explains the scan records and the release package checks. Tests check the skill name, folder names, letter case, front matter and referenced paths.
 
@@ -17,14 +17,24 @@ Released only once a `v1.0.2` tag exists. Until then this is a candidate under r
 
 - An optional scene decision card (`schemas/scene-decision.schema.json`) records what a scene must do, who knows what, why each shot stays, where to hold or cut, and what the edit still has to do. `scripts/check_scene.py` checks its structure and references. It cannot judge taste, and a card never changes how the pipeline renders or assembles.
 - `references/narrative-montage.md` teaches the choice between six montage methods: narrative, parallel, cross-cut, contrast, rhythmic and metaphor. It names at least one rejected method, and it covers story turns, information gaps, holds and silence, acting reactions, and translation to different video tools.
+- If you generate clips by hand in another tool such as Flow, a missing local engine no longer stops the work. You get paste-ready prompts, and the clips you bring back go through the same assembly and motion check. Dialogue is written in the form the tool takes, with or without quotes. Still images are never passed off as film.
 - Conflicting advice on shot length, action cuts and sound overlaps is settled. The 2 to 8 second rule belongs to generation. Cut length follows what the viewer needs.
+
+**Rendering**
+
+- `graphic` shots render with the published HyperFrames CLI. V1.0.1 gave it a file where it takes a folder, so every such shot failed.
+- The bundled HyperFrames page has the attributes the CLI asks for. It is still previz only.
+- Shot IDs that end in a space or a period work with HyperFrames too.
+- What Blender and HyperFrames print no longer matters to a render on Windows systems with a non-UTF-8 code page. A failed render no longer blames FFmpeg.
 
 **Not included**: a recut command, J-cuts or L-cuts in the bundled assembler, and any change to the shotlist contract. Existing projects work as before. See the [test report](tests/TEST_REPORT.md) for what was run and what was not.
 
 **Known limitations**
 
-- `graphic` shots do not render with the published HyperFrames CLI. It takes a project folder, and the bundled adapter gives it a file. V1.0.1 behaves the same. Such a shot is refused, or drawn by your own Blender script if you gave one. Until this is fixed, render the graphic with HyperFrames yourself and add the clip.
-- A `graphic` shot fails in HyperFrames when its shot ID ends in a space or a period. Leave those off the end of the ID.
+- A `graphic` shot's page is rendered alone. Put its images, fonts and scripts inside the page. A picture linked from beside the page stays blank.
+- Real HyperFrames and Blender were run for this version on Linux only, not on Windows or macOS.
+- ComfyUI rendering has not passed a real-machine acceptance.
+- The directing comparison in the test report is the builder's own. No second vendor's agent has run it, and nobody has judged a finished film.
 
 ## V1.0.1
 
