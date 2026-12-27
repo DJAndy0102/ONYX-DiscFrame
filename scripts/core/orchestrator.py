@@ -756,8 +756,9 @@ def render_shot_with_fallback(
             attempts.append({"backend": "hyperframes", "status": "skipped_demo_template",
                              "code": "PREVIZ_TEMPLATE_NOT_FILM"})
         elif html_src is not None:
-            # One folder per shot: two shots may use different files that share a name.
-            staged_html_rel = Path("_runtime_scripts") / out_rel.stem / html_src.name
+            # One folder per shot, as the CLI expects. The suffix keeps a shot ID that ends in a space
+            # or a period usable as a folder name.
+            staged_html_rel = Path("_runtime_scripts") / f"{out_rel.stem}_html" / "index.html"
             staged_html_abs = base_dir / staged_html_rel
             staged_html_abs.parent.mkdir(parents=True, exist_ok=True)
             staged_html_abs.write_bytes(shot_binding.inject_html_context(

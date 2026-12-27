@@ -103,7 +103,8 @@ class BlenderAdapter(BaseAdapter):
             context_path = path.with_suffix(".shot.json")
             context_path.write_text(json.dumps(plain(req.shot_context), ensure_ascii=False, indent=2), encoding="utf-8")
             env["ONYX_SHOT_CONTEXT"] = str(context_path)
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout_s, env=env)
+        # Output stays bytes: Blender prints file names that a Windows code page may not decode.
+        r = subprocess.run(cmd, capture_output=True, timeout=self.timeout_s, env=env)
         if r.returncode != 0:
             raise RuntimeError(f"BLENDER_RENDER_FAILED rc={r.returncode}")
 

@@ -25,7 +25,7 @@ from adapters.base import ShotRequest
 from core import audio_pipeline, motion_gate, orchestrator, paths, shot_binding, tools
 import validate_shotlist
 
-GOOD_NAMES = ["s01", "第一場 雨夜", "scène-é 02", "R&D 100%", "a;b,c=(1)!", "ひかり_03", "x.y"]
+GOOD_NAMES = ["s01", "第一場 雨夜", "scène-é 02", "R&D 100%", "a;b,c=(1)!", "ひかり_03", "x.y", "s01 ", "s01."]
 BAD_NAMES = ["", "  ", ".", "..", "../up", "a/b", "a\\b", "C:x", "a:b", "a\0b", "a\nb", "\ud800", "what?", "CON", None, 7, ["s01"]]
 ECHO = "import json, os, sys\njson.dump(sys.argv[1:], open(os.environ['ECHO_FILE'], 'w', encoding='utf-8'))\n"
 
@@ -368,9 +368,12 @@ class MediaCallTests(TempCase):
 
 class OrdinaryNamesEndToEndTests(CoreDefectCase):
     def test_unusual_but_legal_names_still_render(self):
-        for name, engine in (("第一場 R&D 100%", "blender"), ("第二場 雨夜 (b)", "hyperframes")):
-            with self.subTest(engine=engine):
+        for name, engine in (("第一場 R&D 100%", "blender"), ("第二場 雨夜 (b)", "hyperframes"),
+                             ("s03 ", "blender"), ("s04.", "blender"),
+                             ("s05 ", "hyperframes"), ("s06.", "hyperframes")):
+            with self.subTest(engine=engine, name=name):
                 cli, calls = self.engine(engine, ["real"])
+                before = len(calls())
                 shot = full_shot(shot_id=name)
                 page = self.work / "頁 面.html"
                 page.write_text("<p>scene</p>", encoding="utf-8")
@@ -384,7 +387,7 @@ class OrdinaryNamesEndToEndTests(CoreDefectCase):
                     approved_dir=self.work / "_approved_clips",
                     **({"blender_script": self.scene_script()} if engine == "blender" else {}))
                 self.assertTrue(out["ok"], out)
-                self.assertEqual(len(calls()), 1)
+                self.assertEqual(len(calls()), before + 1)
                 self.assertEqual((self.work / rel).read_bytes(), self.real_bytes)
 
 

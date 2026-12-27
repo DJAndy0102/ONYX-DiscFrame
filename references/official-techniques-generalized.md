@@ -52,7 +52,8 @@ nodes — all are renderings of the same registry.
 
 Structure any shot longer than a single action as timed beats:
 `0–3s … (camera note)`, `3–7s …`, each beat one action with its camera move.
-Dialogue in quotes, speaker named, each line written once. On-screen text
+Dialogue in the form the target tool takes (usually quotes, see
+`prompt-templates.md`), speaker named, each line written once. On-screen text
 spelled verbatim. One continuous take is requested explicitly when wanted.
 Validator checks beats are ordered, non-overlapping, inside the shot
 duration, and each ≤10 s (warning above ≈10 s: quality sweet spot).

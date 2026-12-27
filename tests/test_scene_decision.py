@@ -46,6 +46,11 @@ class SceneDecisionTests(unittest.TestCase):
             with self.subTest(code=code):
                 self.assertIn(code, self.codes(change)[0])
 
+    def test_an_event_needs_every_shot_it_lists(self):
+        # s03 is the only shot that shows the time left; s02 of the same event stays.
+        self.assertEqual(self.codes(lambda c: c["shots"][2].update(delete_test="drop"))[0], {"EVENT_LOST"})
+        self.assertEqual(self.codes(lambda c: c["shots"][2].update(delete_test="merge"))[0], set())
+
     def test_boilerplate_is_reported(self):
         def same(card):
             for shot in card["shots"]:

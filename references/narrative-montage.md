@@ -17,7 +17,9 @@ Read the whole script once, then answer for each scene:
 1. What should the viewer feel at the end that they did not feel at the start?
 2. Who knows what? Compare the viewer with each character. Viewer ahead gives
    dread; viewer level gives surprise; viewer behind gives curiosity.
-3. Which events must survive any recut? Give each an `event_id`.
+3. Which events must survive any recut? Give each an `event_id`. In
+   `shot_ids`, list only the shots it cannot do without. Dropping any one of
+   them is an error.
 4. In what order is information released, and what is withheld, until when?
    Show the destination before the arrival and the cause before the effect,
    unless withholding it is the point; then keep the confusion short.
@@ -69,7 +71,8 @@ gesture or cover with an insert.
 
 **Delete test**: remove the shot in your head. Same information and feeling:
 drop it. Only information lost: merge it. Feeling or a must-keep event lost:
-keep it.
+keep it. Before dropping a shot that a must-keep event lists, move its fact
+to another shot and update the event.
 
 ## 4. Turn the decision into tool instructions
 

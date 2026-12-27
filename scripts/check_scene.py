@@ -2,7 +2,7 @@
 """Check a scene decision card against its shotlist.
 
 Verifies structure and references only: known contract version, shots that
-exist, must-keep events that survive the delete test, observed edits that name
+exist, must-keep events that keep every shot they need, observed edits that name
 their source, and artistic approval that names a reviewer and evidence.
 It cannot judge whether a decision is good. It writes nothing and runs nothing.
 
@@ -54,8 +54,9 @@ def check_scene(card, shotlist):
 
     dropped = {s["shot_id"] for s in card["shots"] if s["delete_test"] == "drop"}
     for event in card["must_events"]:
-        if set(event["shot_ids"]) <= dropped:
-            add(errors, "EVENT_LOST", None, f"must-keep event '{event['event_id']}' has no surviving shot")
+        for sid in event["shot_ids"]:
+            if sid in dropped:
+                add(errors, "EVENT_LOST", sid, f"must-keep event '{event['event_id']}' needs this shot, but it is dropped")
     if all(r["method"] == card["montage"]["method"] for r in card["montage"]["rejected"]):
         add(errors, "NO_ALTERNATIVE", None, "rejected montage methods repeat the chosen one")
 

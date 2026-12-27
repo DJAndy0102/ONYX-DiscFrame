@@ -45,7 +45,10 @@ def _write_mock_cli(directory: Path, stem: str, target_mp4: Path) -> Path:
     py_script = directory / f"{stem}.py"
     py_script.write_text(
         "#!/usr/bin/env python3\n"
-        "import shutil, sys\n"
+        "import os, shutil, sys\n"
+        "page = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--composition=')), 'index.html')\n"
+        "if sys.argv[1] == 'render' and not os.path.isfile(os.path.join(sys.argv[2], page)):\n"
+        "    sys.exit('Not a directory with a composition')\n"
         "out = sys.argv[sys.argv.index('--output') + 1]\n"
         f"shutil.copyfile({str(target_mp4)!r}, out)\n",
         encoding="utf-8",

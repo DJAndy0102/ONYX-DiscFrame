@@ -64,6 +64,8 @@ render, cache key or existing command reads them. In `edit_plan`, `in_s` and
 says where the numbers come from. `planned` timing is an intention (`shotlist`
 or `estimate`); `observed` timing is `measured` and must carry the SHA-256 of
 the media. It is not the 2–8 s generation check, which is unchanged.
+`must_events[].shot_ids` lists every shot the event needs: dropping any one of
+them is an `EVENT_LOST` error, even when other listed shots stay.
 A clean check means the references hold together, not that the scene works.
 
 ## Adapter boundary

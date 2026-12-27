@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lightweight zero-MCP local HyperFrames / WebGL HTML-to-MP4 adapter (pure Python stdlib).
 
-Invokes an already-installed local `hyperframes` CLI (`hyperframes render <composition.html> --output <mp4>`)
+Invokes an already-installed local `hyperframes` CLI (`hyperframes render <folder> --output <mp4>`)
 to deterministically render HTML/WebGL/Three.js compositions into MP4 without paid cloud render fees.
 """
 import argparse
@@ -96,8 +96,12 @@ class HyperFramesAdapter(BaseAdapter):
             raise ValueError("COMPOSITION_HTML_NOT_FOUND")
 
         path.parent.mkdir(parents=True, exist_ok=True)
-        cmd = command_for(str(self.hyperframes_exe), ["render", str(safe_html), "--output", str(path)])
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout_s, env=tool_environment())
+        # The CLI takes the composition's folder. index.html is its default and works with every version.
+        other_name = [] if safe_html.name == "index.html" else [f"--composition={safe_html.name}"]
+        cmd = command_for(str(self.hyperframes_exe),
+                          ["render", str(safe_html.parent), *other_name, "--output", str(path)])
+        # Output stays bytes: the CLI prints UTF-8, which a Windows code page may not decode.
+        r = subprocess.run(cmd, capture_output=True, timeout=self.timeout_s, env=tool_environment())
         if r.returncode != 0:
             raise RuntimeError(f"HYPERFRAMES_RENDER_FAILED rc={r.returncode}")
 
