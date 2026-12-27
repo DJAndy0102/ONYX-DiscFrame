@@ -1,5 +1,13 @@
 name: offline-checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    # Homepage-only pushes skip these jobs; hol-plugin-scanner.yml still runs.
+    # Any other changed file, every tag and every pull request runs them all.
+    paths-ignore:
+      - README.md
+      - README.zh-TW.md
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
