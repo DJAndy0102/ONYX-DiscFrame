@@ -54,7 +54,7 @@ DiscFrame 給相容的 AI Agent 一套有條理的導演流程，不會取代它
 
 **方式一：下載正式 ZIP（建議）**
 
-下載 [onyx-discframe-v1.0.2.zip](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/download/v1.0.2/onyx-discframe-v1.0.2.zip) 並解壓縮，把整個 `onyx-discframe/` 資料夾放進 Agent 的技能目錄。[SKILL.md](SKILL.md) 要留在最外層，資料夾名稱必須和技能名稱完全一致。
+下載 [onyx-discframe-v1.0.2.zip](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/download/v1.0.2/onyx-discframe-v1.0.2.zip) 並解壓縮，把整個 `onyx-discframe/` 資料夾放進 Agent 的技能目錄。[SKILL.md](SKILL.md) 要留在最外層，資料夾名稱必須和技能名稱完全一致。例如 Claude Code 的個人技能目錄是 `~/.claude/skills/`，Codex 是 `~/.agents/skills/`；其他 Agent 請查它自己的說明。
 
 **方式二：用 Git**
 
@@ -65,7 +65,7 @@ cd onyx-discframe
 
 如果用 GitHub 的 **Download ZIP** 下載 main 分支，請把解壓後的 `ONYX-DiscFrame-main` 資料夾改名為 `onyx-discframe`。
 
-準備好 Python 3.10 以上，並把 FFmpeg 和 ffprobe 加入 PATH，就能執行離線示範：
+準備好 Python 3.10 以上，並把 FFmpeg 和 ffprobe 加入 PATH。先用 `cd` 進入 `onyx-discframe` 資料夾，再執行離線示範：
 
 ```sh
 python scripts/demo.py

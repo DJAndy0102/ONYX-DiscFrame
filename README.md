@@ -54,7 +54,7 @@ Read the [narrative and montage guide](references/narrative-montage.md) for the 
 
 **Option 1 — Release ZIP (recommended)**
 
-Download [onyx-discframe-v1.0.2.zip](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/download/v1.0.2/onyx-discframe-v1.0.2.zip), extract it, and place the entire `onyx-discframe/` folder in your compatible agent host's skills directory. Keep [SKILL.md](SKILL.md) at the root. The folder name must match the skill name exactly.
+Download [onyx-discframe-v1.0.2.zip](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/download/v1.0.2/onyx-discframe-v1.0.2.zip), extract it, and place the entire `onyx-discframe/` folder in your compatible agent host's skills directory. Keep [SKILL.md](SKILL.md) at the root. The folder name must match the skill name exactly. For example, Claude Code's personal skills directory is `~/.claude/skills/` and Codex uses `~/.agents/skills/`; for other agents, check their own documentation.
 
 **Option 2 — Git**
 
@@ -65,7 +65,7 @@ cd onyx-discframe
 
 If you use GitHub's **Download ZIP** for the main branch instead, rename the extracted `ONYX-DiscFrame-main` folder to `onyx-discframe`.
 
-With Python 3.10+ and FFmpeg / ffprobe on PATH, run the offline demonstration:
+With Python 3.10+ and FFmpeg / ffprobe on PATH, use `cd` to enter the `onyx-discframe` folder, then run the offline demonstration:
 
 ```sh
 python scripts/demo.py
