@@ -9,7 +9,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
@@ -19,11 +18,12 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from adapters.base import AdapterCapabilities, BaseAdapter, ShotRequest, ShotResult
 from core.paths import safe_rel_path, to_posix_rel
+from core.tools import find_tool
 from core.validation import plain
 
 
 def find_blender_executable() -> str | None:
-    exe = shutil.which("blender")
+    exe = find_tool("blender")
     if exe:
         return exe
     if sys.platform == "win32":
@@ -73,6 +73,9 @@ class BlenderAdapter(BaseAdapter):
     def _render(self, req: ShotRequest, path: Path) -> ShotResult:
         if not self.blender_exe:
             raise RuntimeError("BLENDER_NOT_INSTALLED")
+        program = Path(self.blender_exe)
+        if sys.platform == "win32" and not (program.is_absolute() and program.suffix.lower() == ".exe"):
+            raise RuntimeError("BLENDER_EXE_REQUIRED")
         if not self.script_path:
             raise ValueError("BLENDER_SCRIPT_REQUIRED")
         safe_script = safe_rel_path(self.base, str(self.script_path), allow_exts=(".py",))
@@ -90,7 +93,8 @@ class BlenderAdapter(BaseAdapter):
             "--output", str(path),
             "--duration", str(req.duration_s),
             "--aspect", req.aspect_ratio,
-            "--prompt", req.prompt,
+            # A prompt that starts with "-" would read as another option; "=" keeps it a value.
+            *([f"--prompt={req.prompt}"] if req.prompt.startswith("-") else ["--prompt", req.prompt]),
         ]
         env = dict(os.environ)
         env.pop("ONYX_SHOT_CONTEXT", None)
@@ -99,7 +103,8 @@ class BlenderAdapter(BaseAdapter):
             context_path = path.with_suffix(".shot.json")
             context_path.write_text(json.dumps(plain(req.shot_context), ensure_ascii=False, indent=2), encoding="utf-8")
             env["ONYX_SHOT_CONTEXT"] = str(context_path)
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout_s, env=env)
+        # Output stays bytes: Blender prints file names that a Windows code page may not decode.
+        r = subprocess.run(cmd, capture_output=True, timeout=self.timeout_s, env=env)
         if r.returncode != 0:
             raise RuntimeError(f"BLENDER_RENDER_FAILED rc={r.returncode}")
 

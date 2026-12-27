@@ -24,7 +24,6 @@ import json
 import math
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 
@@ -33,6 +32,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from core.shot_binding import resolve_intent
+from core.tools import find_tool
 
 MOTION_GATE_VERSION = "2.1.0-p0"
 MOTION_CLASSES = ("M3_NEURAL_VIDEO", "M2_3D_RENDER", "M1_ANIMATIC_STILLS")
@@ -98,7 +98,7 @@ def classify_backend(backend: str | None) -> str:
 
 
 def _probe_video_stream(video_path: Path) -> tuple[dict | None, str | None]:
-    ffprobe = shutil.which("ffprobe")
+    ffprobe = find_tool("ffprobe")
     if not ffprobe:
         return None, "FFPROBE_MISSING"
     cmd = [
@@ -145,7 +145,7 @@ def _decode_gray_frames(
     duration_s: float | None = None,
 ) -> tuple[list[bytes], str | None]:
     """Decode grayscale analysis frames uniformly across the FULL clip duration (no 8s blind spot, F4.2)."""
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = find_tool("ffmpeg")
     if not ffmpeg:
         return [], "FFMPEG_MISSING"
     window_s = MAX_SAMPLE_FRAMES / float(SAMPLE_FPS)

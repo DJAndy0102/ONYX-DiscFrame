@@ -4,7 +4,7 @@ description: Direct and produce AI films from a script or idea. Use when the use
 license: MIT
 compatibility: Requires a filesystem and Python 3.10+ for the bundled scripts. Supports zero-MCP local video engines (ComfyUI loopback HTTP API and Blender headless CLI) plus optional host video/image/TTS adapters; degrades cleanly to clearly labeled previews when no true motion backend exists. No specific vendor, model, or agent platform is required.
 metadata:
-  version: "V1.0.1"
+  version: "V1.0.2"
   edition: "Community"
   author: ONYX DiscFrame contributors
 ---
@@ -135,12 +135,14 @@ file; it is also the resume point (see `references/resume-and-versioning.md`).
    - If GPU hardware exists but ComfyUI is stopped or models are missing,
      report exact hardware, model size, and license and ask approval to start
      or download (`references/capability-provisioning.md`).
-   - If NO true motion backend is available (e.g. a clean ordinary PC with no
-     ComfyUI/Blender/models yet), stop with `BLOCKED_NO_VIDEO_BACKEND` and
-     immediately present the hardware-matched `minimal_run_plans` returned by
-     `probe_env.py` (showing download size, cost, license, and install hint)
-     so the user can pick the smallest viable setup — NEVER silently fake a
-     film with still images.
+   - If the user generates the clips by hand in another tool (Flow, Kling,
+     Runway…), a missing local engine stops nothing: do stages 1–5, give
+     paste-ready prompts, then take the returned clips through stages 7–10.
+   - If you are to render and NO true motion backend is available, stop
+     rendering with `BLOCKED_NO_VIDEO_BACKEND` and present the
+     `minimal_run_plans` from `probe_env.py` (download size, cost, license,
+     install hint) plus the by-hand route, so the user can pick. Planning may
+     go on. Either way NEVER fake a film with still images.
 1. **Asset registry + character lock**: register numbered assets — multi-angle
    character sheet (front/three-quarter/profile/back + face close-up),
    expression sheet, wardrobe, proportions, scene plates, key props, voice
@@ -170,8 +172,9 @@ file; it is also the resume point (see `references/resume-and-versioning.md`).
    beats] + [visible space and landmarks defining the frame] +
    [lighting/mood/style] — plus explicit sound lines. Describe only what
    should be seen/heard; production notes get generated into frame.
-   Image-to-video: motion only. One short dialogue line per shot, in quotes,
-   speaker named, written once. Templates: `references/prompt-templates.md`.
+   Image-to-video: motion only. One short dialogue line per shot, speaker
+   named, written once, in the form the target tool takes (quotes unless it
+   draws them as captions). Templates: `references/prompt-templates.md`.
 6. **Generate** shot by shot through the chosen true-motion adapter (`comfyui`,
    `blender`, or host video tool), re-binding the same asset set and aspect
    ratio every shot. Draft first; promote after QC. Record `motion_class`,

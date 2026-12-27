@@ -42,10 +42,14 @@ Show actual images in chat. Label concept art, timing studies, and final takes.
      or Blender via `scripts/adapters/blender_adapter.py` (`M2_3D_RENDER`), or
      the host's confirmed video tool.
    - Verify final delivery with `python scripts/core/motion_gate.py --manifest project/delivery.json --mode film`.
-4. If `motion_gate_status == "BLOCKED_NO_VIDEO_BACKEND"`:
+4. If the user generates by hand in another tool, that status stops nothing.
+   Plan, hand over paste-ready prompts (`references/prompt-templates.md`),
+   then assemble the clips they bring back and run the same motion gate.
+5. If you are to render and `motion_gate_status == "BLOCKED_NO_VIDEO_BACKEND"`:
    - Report exactly what hardware/software was found and what is missing (with
      model size and license) so the user can approve starting ComfyUI,
-     downloading weights, using Blender 3D, or authorizing cloud generation.
+     downloading weights, using Blender 3D, authorizing cloud generation, or
+     generating by hand elsewhere. Planning and prompts can go on meanwhile.
    - Never silently substitute a Ken Burns slideshow and claim the film is done.
 
 Return clickable output files to the user. Skip `demo.py` for a real request.

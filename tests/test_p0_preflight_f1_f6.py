@@ -84,8 +84,7 @@ class F1ApprovedCacheAndIsolationTests(P0BaseCase):
         )
         cli = script_cli
         if sys.platform == "win32":
-            cli = self.work / "mock_blender.cmd"
-            cli.write_text(f'@echo off\r\n"{sys.executable}" "{script_cli}" %*\r\n', encoding="utf-8")
+            cli = shared._windows_program(script_cli)
         else:
             script_cli.chmod(0o755)
 
@@ -861,7 +860,7 @@ class TakeoverRegressionTests(unittest.TestCase):
             clip = base / "input.mp4"
             clip.touch()
             failure = subprocess.CompletedProcess([], 1, stderr=b"strip failed")
-            with (mock.patch.object(audio_pipeline.shutil, "which", return_value="ffmpeg"),
+            with (mock.patch.object(audio_pipeline, "find_tool", return_value="ffmpeg"),
                   mock.patch.object(orchestrator.assemble, "probe", return_value=({}, {}, {})),
                   mock.patch.object(audio_pipeline.subprocess, "run", return_value=failure)):
                 with self.assertRaisesRegex(RuntimeError, "FFMPEG_FAILED.*s01"):
@@ -889,7 +888,7 @@ class TakeoverRegressionTests(unittest.TestCase):
             with (mock.patch.object(motion_gate, "_probe_video_stream", return_value=({"duration_s": 2}, None)),
                   mock.patch.object(orchestrator, "_extract_frame_at", side_effect=frame),
                   mock.patch.object(orchestrator, "_extract_last_frame", return_value=False),
-                  mock.patch.object(orchestrator.shutil, "which", return_value="ffmpeg"),
+                  mock.patch.object(orchestrator, "find_tool", return_value="ffmpeg"),
                   mock.patch.object(orchestrator.subprocess, "run") as tile):
                 result = orchestrator._generate_review_pack(
                     [{"shot_id": "s01"}], [{"shot_id": "s01"}], [clip], [], base, base / "_review",

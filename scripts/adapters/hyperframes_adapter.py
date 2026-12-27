@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Lightweight zero-MCP local HyperFrames / WebGL HTML-to-MP4 adapter (pure Python stdlib).
 
-Invokes an already-installed local `hyperframes` CLI (`hyperframes render <composition.html> --output <mp4>`)
+Invokes an already-installed local `hyperframes` CLI (`hyperframes render <folder> --output <mp4>`)
 to deterministically render HTML/WebGL/Three.js compositions into MP4 without paid cloud render fees.
 """
 import argparse
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
@@ -17,11 +16,39 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from adapters.base import AdapterCapabilities, BaseAdapter, ShotRequest, ShotResult
 from core.paths import safe_rel_path, to_posix_rel
+from core.tools import find_tool, launcher_command, tool_environment
 
 
 def find_hyperframes_cli() -> str | None:
     """Return path to locally installed `hyperframes` CLI if available on PATH."""
-    return shutil.which("hyperframes")
+    return find_tool("hyperframes", launchers=True)
+
+
+def _node_command(launcher: Path) -> list[str] | None:
+    """The Node.js program behind an npm launcher, as [node, script], or None for other installs."""
+    folder = launcher.parent
+    package = (folder.parent if folder.name == ".bin" else folder / "node_modules") / "hyperframes"
+    try:
+        entry = json.loads((package / "package.json").read_text(encoding="utf-8"))["bin"]
+        script = safe_rel_path(package, entry if isinstance(entry, str) else entry["hyperframes"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    beside = folder / "node.exe"
+    node = str(beside) if beside.is_file() else find_tool("node")
+    return [node, str(script)] if node and script.is_file() else None
+
+
+def command_for(exe: str, args: list[str]) -> list[str] | str:
+    """How to start the CLI. On Windows npm installs a .cmd launcher, not a program."""
+    kind = Path(exe).suffix.lower()
+    if sys.platform != "win32":
+        return [exe, *args]
+    if not Path(exe).is_absolute() or kind not in (".exe", ".cmd", ".bat"):
+        raise RuntimeError("HYPERFRAMES_LAUNCHER_UNSUPPORTED")
+    if kind == ".exe":
+        return [exe, *args]
+    direct = _node_command(Path(exe))
+    return [*direct, *args] if direct else launcher_command(exe, args)
 
 
 class HyperFramesAdapter(BaseAdapter):
@@ -69,13 +96,12 @@ class HyperFramesAdapter(BaseAdapter):
             raise ValueError("COMPOSITION_HTML_NOT_FOUND")
 
         path.parent.mkdir(parents=True, exist_ok=True)
-        cmd = [
-            self.hyperframes_exe,
-            "render",
-            str(safe_html),
-            "--output", str(path),
-        ]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout_s)
+        # The CLI takes the composition's folder. index.html is its default and works with every version.
+        other_name = [] if safe_html.name == "index.html" else [f"--composition={safe_html.name}"]
+        cmd = command_for(str(self.hyperframes_exe),
+                          ["render", str(safe_html.parent), *other_name, "--output", str(path)])
+        # Output stays bytes: the CLI prints UTF-8, which a Windows code page may not decode.
+        r = subprocess.run(cmd, capture_output=True, timeout=self.timeout_s, env=tool_environment())
         if r.returncode != 0:
             raise RuntimeError(f"HYPERFRAMES_RENDER_FAILED rc={r.returncode}")
 

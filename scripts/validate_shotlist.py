@@ -14,6 +14,7 @@ Exit code 0 = no errors (warnings allowed), 1 = errors found, 2 = bad input.
 Standard library only.
 """
 import argparse
+from core.paths import is_file_stem
 from core.validation import sha256_canonical, read_json, canonical_json_dumps
 from pathlib import Path
 from copy import deepcopy
@@ -158,6 +159,9 @@ def validate(data):
         if sid in seen_ids:
             err("DUPLICATE_SHOT_ID", sid, "shot_id used more than once")
         seen_ids.add(sid)
+        if isinstance(sid, str) and sid.strip() and sid != "<missing>" and not is_file_stem(sid):
+            warn("BAD_SHOT_ID", sid, "cannot be rendered: shot_id becomes part of file names; "
+                 "leave out / \\ : < > \" | ? *, control characters and names Windows reserves")
 
         dur = shot.get("duration_s")
         if isinstance(dur, (int, float)):

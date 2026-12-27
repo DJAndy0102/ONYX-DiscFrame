@@ -38,9 +38,23 @@ When the reference already fixes appearance, describe motion. For example,
 screen-right as the camera settles.” With first and last frames supplied,
 describe the transition between them, including pace and gaze.
 
+## Pasting by hand into another tool
+
+Give one block per shot, ready to paste, in shot order. Beside it, not in it,
+list the shot ID, length, aspect ratio, the images to attach, and what this
+tool cannot do (`post` or `cannot`, see `narrative-montage.md` section 4).
+Resolve bracketed asset IDs first: a web tool does not know
+`[prop_candle_table]`, so write the description or the tool's own tag. Ask for
+the clips back named by shot ID.
+
 ## Dialogue and sound
 
-Name the speaker, give the line once in quotes, and keep the face readable.
+Name the speaker, give the line once, and keep the face readable. Write the
+line the way the target tool takes speech. Quotes are the usual form and the
+shotlist keeps the exact words either way. Some tools draw quoted words as
+captions. If that happens, or the tool's own guide advises against quotes,
+write who says what without them, for example: Lin says softly: They know.
+Then ask for no on-screen text. Add subtitles in the edit.
 Shot eight binds the voice sample at the line. Specify speech, effects,
 ambience and music separately. Explicit sound suppression such as “No
 speech” is appropriate. Keep visual exclusion lists out of the prompt.

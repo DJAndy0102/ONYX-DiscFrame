@@ -168,7 +168,7 @@ class BaseAdapter(ABC):
             if re.fullmatch(r'[A-Z0-9_]{3,64}', msg):
                 return fail(msg)
             status = re.search(r'rc=-?[0-9]+', msg)
-            detail = 'FFmpeg failed: '+status.group() if status else type(exc).__name__+' during generation'
+            detail = 'Render program failed: '+status.group() if status else type(exc).__name__+' during generation'
             return fail('GENERATION_FAILED',detail)
         finally:
             if token is not None:

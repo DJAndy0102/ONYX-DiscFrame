@@ -16,7 +16,7 @@ class VoiceInputTests(unittest.TestCase):
     def call(self, platform, text):
         with tempfile.TemporaryDirectory() as tmp, \
              mock.patch.object(audio_pipeline.sys, "platform", platform), \
-             mock.patch.object(audio_pipeline.shutil, "which", return_value="tool"), \
+             mock.patch.object(audio_pipeline, "system_tool", return_value="tool"), \
              mock.patch.object(audio_pipeline.subprocess, "run") as run:
             run.return_value.returncode = 1
             audio_pipeline.synthesize_dialogue_wav(text, Path(tmp) / "o\u2019ut.wav", voice="V\u2019x")

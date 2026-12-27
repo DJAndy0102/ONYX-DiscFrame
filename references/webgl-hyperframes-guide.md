@@ -21,6 +21,16 @@ HyperFrames turns a plain HTML/CSS/JS composition (with `data-start`, `data-dura
   - Supports **Three.js / WebGL**, **GSAP**, **Lottie**, **CSS / WAAPI**, and **Canvas2D** via seekable frame adapters.
 
 ### Direct CLI / Adapter Invocation
+
+The published CLI takes the composition's folder, and the adapter passes it.
+A page not named `index.html` needs a CLI version with `--composition`. The
+root element needs `data-composition-id`, `data-width`, `data-height` and
+`data-duration`, or the CLI refuses the page. The bundled template has them.
+
+During `director.py --render` each page is copied alone into its own folder.
+Put images, fonts and scripts inside the page (data URIs, inline scripts). A
+picture linked from beside the page is not copied and stays blank.
+
 ```bash
 # Via ONYX lightweight adapter (enforces safe paths, dry-run, and M2 provenance)
 python scripts/adapters/hyperframes_adapter.py \

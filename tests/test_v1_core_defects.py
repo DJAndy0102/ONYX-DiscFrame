@@ -25,15 +25,19 @@ import director
 from core import budget_planner, hardware_profiles, motion_gate, orchestrator, shot_binding
 
 FAKE_ENGINE = '''#!/usr/bin/env python3
-"""Stand-in for a render CLI: logs the call, then copies a prepared clip to --output."""
+"""Stand-in for a render CLI: logs the call, then copies a prepared clip to --output.
+
+Like the real HyperFrames it takes a folder and prints bytes that not every code page can decode.
+"""
 import json, os, shutil, sys
+sys.stdout.buffer.write(b"\\xe2\\x96\\x88 \\x81\\xff\\n")
 log, clips, mode = {log!r}, {clips!r}, {mode!r}
 calls = json.load(open(log, encoding="utf-8")) if os.path.exists(log) else []
 ctx = os.environ.get("ONYX_SHOT_CONTEXT")
 entry = {{"argv": sys.argv[1:], "context": json.load(open(ctx, encoding="utf-8")) if ctx else None}}
-page = next((a for a in sys.argv[1:] if a.endswith((".html", ".htm"))), None)
-if page:
-    entry["html"] = open(page, encoding="utf-8").read()
+if sys.argv[1] == "render":
+    name = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--composition=")), "index.html")
+    entry["html"] = open(os.path.join(sys.argv[2], name), encoding="utf-8").read()
 calls.append(entry)
 json.dump(calls, open(log, "w", encoding="utf-8"))
 if mode == "crash":
@@ -86,7 +90,9 @@ class CoreDefectCase(unittest.TestCase):
         script.write_text(FAKE_ENGINE.format(
             log=str(log), clips=[str(self.vids[c]) for c in clips], mode=mode), encoding="utf-8")
         cli = script
-        if sys.platform == "win32":
+        if sys.platform == "win32" and name == "blender":
+            cli = shared._windows_program(script)
+        elif sys.platform == "win32":
             cli = self.work / f"{name}.cmd"
             cli.write_text(f'@echo off\r\n"{sys.executable}" "{script}" %*\r\nexit /b %errorlevel%\r\n', encoding="utf-8")
         else:

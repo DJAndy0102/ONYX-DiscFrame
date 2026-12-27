@@ -16,7 +16,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import shutil
 import subprocess
 import sys
 import urllib.error
@@ -29,6 +28,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from core.budget_planner import plan_duration_budget
 from core.hardware_profiles import select_hardware_profile
+from core.tools import find_tool, system_tool
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 VIDEO_MODEL_KEYWORDS = (
@@ -75,9 +75,10 @@ def detect_gpus() -> list[dict]:
     gpus: list[dict] = []
     seen: set[str] = set()
 
-    if shutil.which("nvidia-smi"):
+    nvidia_smi = find_tool("nvidia-smi")
+    if nvidia_smi:
         rc, out = _run_cmd([
-            "nvidia-smi",
+            nvidia_smi,
             "--query-gpu=name,memory.total",
             "--format=csv,noheader,nounits",
         ])
@@ -98,8 +99,9 @@ def detect_gpus() -> list[dict]:
                             "source": "nvidia-smi",
                         })
 
-    if shutil.which("rocm-smi"):
-        rc, out = _run_cmd(["rocm-smi", "--showproductname", "--showmeminfo", "vram", "--json"])
+    rocm_smi = find_tool("rocm-smi")
+    if rocm_smi:
+        rc, out = _run_cmd([rocm_smi, "--showproductname", "--showmeminfo", "vram", "--json"])
         if rc == 0 and out:
             try:
                 data = json.loads(out)
@@ -123,7 +125,7 @@ def detect_gpus() -> list[dict]:
                 pass
 
     if sys.platform == "win32":
-        ps = shutil.which("powershell") or shutil.which("pwsh")
+        ps = system_tool("powershell")
         if ps:
             rc, out = _run_cmd([
                 ps, "-NoProfile", "-Command",
@@ -408,7 +410,7 @@ def probe_other_local_engines() -> dict:
         "wangp_dirs": sorted(set(wangp_dirs)),
         "hf_cached_video_repos": sorted(set(hf_video_repos))[:20],
         "extra_clis": {
-            name: bool(shutil.which(name))
+            name: bool(find_tool(name))
             for name in ("manim", "godot", "ollama", "huggingface-cli")
         },
     }
@@ -418,14 +420,14 @@ def probe_other_local_engines() -> dict:
 def probe_native_media() -> dict:
     """Detect zero-cost OS-native TTS, FFmpeg hardware encoders, local browsers, and HyperFrames CLI."""
     tts_backends: list[str] = []
-    if sys.platform == "darwin" and shutil.which("say"):
+    if sys.platform == "darwin" and system_tool("say"):
         tts_backends.append("macos_say")
-    elif sys.platform == "win32" and (shutil.which("powershell") or shutil.which("pwsh")):
+    elif sys.platform == "win32" and system_tool("powershell"):
         tts_backends.append("windows_sapi_powershell")
 
     listed_hw_encoders: list[str] = []
     verified_hw_encoders: list[str] = []
-    ffmpeg_exe = shutil.which("ffmpeg")
+    ffmpeg_exe = find_tool("ffmpeg")
     if ffmpeg_exe:
         rc, out = _run_cmd([ffmpeg_exe, "-hide_banner", "-encoders"], timeout=5.0)
         if rc == 0 and out:
@@ -445,7 +447,7 @@ def probe_native_media() -> dict:
 
     browsers: list[str] = []
     for cand in ("chrome", "google-chrome", "chromium", "chromium-browser", "msedge"):
-        p = shutil.which(cand)
+        p = find_tool(cand)
         if p:
             browsers.append(p)
     if sys.platform == "win32":
@@ -464,7 +466,7 @@ def probe_native_media() -> dict:
             if mp.is_file() and str(mp) not in browsers:
                 browsers.append(str(mp))
 
-    hf_exe = shutil.which("hyperframes")
+    hf_exe = find_tool("hyperframes", launchers=True)
     return {
         "tts_backends": tts_backends,
         "ffmpeg_hw_encoders": verified_hw_encoders,
@@ -477,7 +479,7 @@ def probe_native_media() -> dict:
 
 def probe_blender() -> dict:
     """Detect local Blender executable on PATH or common Windows install locations."""
-    exe = shutil.which("blender")
+    exe = find_tool("blender")
     if not exe and sys.platform == "win32":
         base = Path("C:/Program Files/Blender Foundation")
         if base.is_dir():
@@ -602,7 +604,7 @@ def probe_environment(comfy_url: str = "http://127.0.0.1:8188", comfy_dir: str |
     sys_name = platform.system()
     ram_mib = _physical_ram_mib()
     tools = {
-        name: bool(shutil.which(name))
+        name: bool(find_tool(name))
         for name in ("ffmpeg", "ffprobe", "node", "git", "docker", "wsl")
     }
     tools["blender"] = blender["installed"]

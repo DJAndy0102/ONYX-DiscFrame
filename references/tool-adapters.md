@@ -15,7 +15,7 @@ Run `python scripts/probe_env.py` first, then record verified host + local capab
 | Capability | Examples | If absent |
 |---|---|---|
 | Local neural video (`M3_NEURAL_VIDEO`) | ComfyUI (`127.0.0.1:8188`) + Wan 2.2 / LTX-2.3, or host video API | Check Blender (`M2_3D_RENDER`); if GPU exists without server/weights, ask user to start/download before falling back |
-| Local 3D render (`M2_3D_RENDER`) | Blender headless CLI (`blender -b -P`) | Report `BLOCKED_NO_VIDEO_BACKEND`; offer preview-only pre-viz or authorized cloud |
+| Local 3D render (`M2_3D_RENDER`) | Blender headless CLI (`blender -b -P`) | Report `BLOCKED_NO_VIDEO_BACKEND` if you are to render; offer preview-only pre-viz, authorized cloud, or prompts the user pastes by hand |
 | Image generation/editing | ComfyUI FLUX/SDXL/Z-Image or host image tool | text-only identity blocks; no reference binding |
 | Character reference binding | ingredients/element/character-ref features | first-frame anchoring per shot |
 | TTS / voice | any speech synthesis | dialogue as subtitles; silent film with bed |

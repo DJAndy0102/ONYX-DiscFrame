@@ -193,7 +193,10 @@ def _stage(raw: str, base_dir: Path, project_dir: Path | None, stem: str) -> Pat
     except (ValueError, OSError):
         return None
     rel = Path("_runtime_refs") / f"{stem}_{source.name}"
-    target = Path(base_dir) / rel
+    try:
+        target = safe_rel_path(base_dir, rel.as_posix())
+    except ValueError:
+        return None
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
     return rel

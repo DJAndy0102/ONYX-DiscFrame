@@ -43,6 +43,9 @@ example.
 
 - The scene decision card is a record. Rendering, assembly and the motion gate
   do not read it. Its edit points must be carried out in an editor.
+- A HyperFrames `graphic` page is rendered alone in its own folder. Images,
+  fonts and scripts beside it are not copied; put them inside the page. Real
+  HyperFrames was run on Linux only.
 - ComfyUI film rendering has not passed a real-machine acceptance. The Blender
   route has.
 - The motion gate does not detect objects that pass through each other. Look at
