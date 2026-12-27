@@ -73,6 +73,15 @@ python scripts/demo.py
 
 No pip install, API key or network connection is needed for the built-in demo. Open the printed **board** path (or add `--open`) and select **Director Replay**. Use ← and → to step through the cuts. The command prints the exact MP4 path; pair it with the adjacent UTF-8 subtitles. The 55-second preview uses geometric marks and cut tones, not a finished cinematic render. Re-run with `--overwrite` to publish another version while keeping the previous media.
 
+### Update
+
+The skill does not update itself or tell you about new versions. To check, open `SKILL.md` and compare the `version` line near the top with the [latest release](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/latest).
+
+- **Installed from a ZIP:** move your own project files out of the `onyx-discframe` folder, then replace the whole folder with the new one.
+- **Installed with git:** run `git pull` inside the folder.
+
+To get a notice from GitHub, choose **Watch → Custom → Releases** at the top of the repository page. You need a GitHub account for that.
+
 ### Board only
 
 ```sh
@@ -156,7 +165,7 @@ See [Capability Provisioning](references/capability-provisioning.md) and [Realit
 <details>
 <summary>External integrations and advanced production routes</summary>
 
-- **Cloud video tools (Veo / Kling / Runway / Luma / Hailuo / Seedance / Sora)**: Plan shots and approve `start_frame` stills first (**Stills-First Gate**), control spend via `director.py --remaining <BUDGET>`, then ingest returned clips into `motion_gate.py`, `audio_pipeline.py`, `assemble.py`, and `--replace` partial retakes. External services are not bundled API integrations.
+- **Cloud video tools (Veo / Kling / Runway / Luma / Hailuo / Seedance / Sora)**: Plan shots and approve `start_frame` stills first (**Stills-First Gate**), control spend via `director.py --available quoted-video --remaining <BUDGET> --video-seconds <SECONDS>`, then ingest returned clips into `motion_gate.py`, `audio_pipeline.py`, `assemble.py`, and `--replace` partial retakes. External services are not bundled API integrations.
 - **Local ComfyUI (`M3_NEURAL_VIDEO`)**: Loopback `127.0.0.1:8188` automation with `VAEDecodeTiled`, `--fp16-vae` on AMD ROCm, OOM `4n+1` frame retry ladders, and `chain_from` last-frame chaining.
 - **Blender + real 3D assets (`M2_3D_RENDER`)**: Reuse legally licensed characters, props and scene assets in a Blender shot script; pass `--asset-glb` / `--asset-fbx` to the bundled Blender template for supported assets, or load `.blend` assets in your custom script. `director.py --render ... --blender-script ...` coordinates rendering; each run hands your script the shot's plan data through `ONYX_SHOT_CONTEXT`. Without `--blender-script` the bundled template is previsualization only and is never delivered as a film shot. Reusing assets helps maintain identity and continuity but does not guarantee them.
 - **Hybrid multi-engine + graphics**: Mix live-action/AI performance shots, 3D product shots and HyperFrames/Remotion graphic shots (`production_intent: "graphic"`) with studio WAVs or OS-native TTS.

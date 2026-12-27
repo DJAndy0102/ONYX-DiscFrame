@@ -1,99 +1,133 @@
-# ONYX DiscFrame V1｜黑曜碟影 AI 電影導演工具
+# ONYX-DiscFrame v1.0.2｜黑曜碟影
 
-[English](README.md) · [操作與契約](docs/contracts.md) · [驗收紀錄](tests/TEST_REPORT.md) · [授權](LICENSE)
+**讓每個 AI Agent 都能當電影導演。**
+
+開源、離線優先的 AI 電影導演與製片技能包。把創意想法變成有計畫的分鏡，維持連戲、檢查素材，再把核准的鏡頭組成影片。生成畫面可以用你原本就在用的工具。
+
+[下載 v1.0.2](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/download/v1.0.2/onyx-discframe-v1.0.2.zip) · [發布說明](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/tag/v1.0.2) · [English](README.md) · [MIT 授權](LICENSE)
 
 ![Python 3.10+ · 離線 · MIT](assets/status.svg)
 
-> 「拍一支 12 秒直式手錶廣告，先拍銅色錶圈。前兩鏡保留，第三鏡慢慢拉遠。」
+## 影片展示
 
-把含 SKILL.md 的完整資料夾放進支援技能的 Agent，直接說出想拍的內容。宿主負責理解需求、提供視覺素材與生成能力。技能負責規劃、連戲檢查、節奏預演和組合已核准的素材。
+https://github.com/user-attachments/assets/1d831dc3-95c5-4428-8c2f-60b5d94ae12d
 
-![左側為內建節奏預演，右側是外部 Canvas 手錶廣告](assets/aure.gif)
+## 像導演一樣思考
 
-**左側為內建離線預演，右側為另外繪製的 Canvas 動畫。** 兩邊沿用[同一份四鏡分鏡](examples/aure.json)，每鏡三秒。下方一鍵示範另用餐廳九鏡故事，展示如何找出電梯口多出的餐桌與走廊入鏡錯誤。執行 demo 不會直接生成手錶廣告。
+生成一段影片，不等於導一部片。每一鏡都要有存在的理由：它透露了什麼、怎麼改變觀眾的理解、為什麼在這一刻剪。
 
-## 一行啟動
+DiscFrame 給相容的 AI Agent 一套有條理的導演流程，不會取代它的影片生成引擎。
 
-先把技能下載到名為 `onyx-discframe` 的資料夾。資料夾名稱必須和 SKILL.md 的 `name` 欄位一致。用 clone 並指定資料夾名稱：
+| 能力 | 幫 Agent 決定或完成什麼 |
+|---|---|
+| 場次決策卡 | 定出這場戲的目的、觀眾知道什麼、必留的事件，以及停留或剪掉的理由。v1.0.2 為選用。 |
+| 六種蒙太奇 | 選一種手法，並說明為什麼否決另一種。 |
+| 分鏡與連戲 | 記錄每鏡的用意、角色與素材參考、畫面方向和連戲限制。 |
+| 動態檢查 | 確認成片鏡頭真的有動態，靜態圖充當的鏡頭會被擋下。 |
+| 製作與組片 | 整合核准的片段、聲音和字幕，可以只重做部分鏡頭，並做交付檢查。 |
+
+### 六種蒙太奇
+
+| 手法 | 導演用途 |
+|---|---|
+| 敘事 | 推進事件和因果關係。 |
+| 平行 | 並列不同的行動或想法，讓觀眾產生聯想。 |
+| 交叉 | 交錯剪接不同行動，製造張力或揭露關係。 |
+| 對比 | 用相反的畫面或處境產生意義。 |
+| 節奏 | 用鏡頭長短和快慢，帶動觀眾的感受。 |
+| 隱喻 | 讓畫面帶出字面以外的意思。 |
+
+判斷過程見[敘事與蒙太奇指南](references/narrative-montage.md)（英文），包含何時停留、何時剪、何時留白。這些是導演判斷的指引，不是自動重剪，也不保證藝術品質。
+
+## 製作流程
+
+**想法 → 場次與分鏡決策 → 生成或匯入素材 → 連戲與動態檢查 → 組合核准的鏡頭 → 交付前檢查**
+
+| 製作方式 | 怎麼進行 |
+|---|---|
+| 手動或雲端生成 | 把寫好的提示詞拿到 Google Flow 等工具生成，再把片段匯入。這個方式不需要本機生成引擎。 |
+| 本機算圖 | 搭配另外安裝的 Blender 或 ComfyUI，使用技能包支援的轉接功能。 |
+| 圖卡與混合製作 | 把核准的影片、3D 素材、HyperFrames 圖卡鏡頭、聲音和字幕組在一起。 |
+| 離線預覽 | 用內建的幾何動態預覽、分鏡板和檢查功能，不需要模型或付費 API。 |
+
+## 快速開始
+
+**方式一：下載正式 ZIP（建議）**
+
+下載 [onyx-discframe-v1.0.2.zip](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/download/v1.0.2/onyx-discframe-v1.0.2.zip) 並解壓縮，把整個 `onyx-discframe/` 資料夾放進 Agent 的技能目錄。[SKILL.md](SKILL.md) 要留在最外層，資料夾名稱必須和技能名稱完全一致。
+
+**方式二：用 Git**
 
 ```sh
 git clone https://github.com/DJAndy0102/ONYX-DiscFrame.git onyx-discframe
 cd onyx-discframe
 ```
 
-若改用 GitHub 的 **Download ZIP**，請把解壓出來的 `ONYX-DiscFrame-main` 資料夾改名為 `onyx-discframe`。若[版本頁面](https://github.com/DJAndy0102/ONYX-DiscFrame/releases)已發布附檔 ZIP，解壓後就是 `onyx-discframe/` 資料夾。安裝 Python 3.10 以上，讓系統能找到 ffmpeg 與 ffprobe。Windows 可將 python 換成 py。無須安裝 pip 套件、提供金鑰或連網。
+如果用 GitHub 的 **Download ZIP** 下載 main 分支，請把解壓後的 `ONYX-DiscFrame-main` 資料夾改名為 `onyx-discframe`。
+
+準備好 Python 3.10 以上，並把 FFmpeg 和 ffprobe 加入 PATH，就能執行離線示範：
 
 ```sh
 python scripts/demo.py
 ```
 
-1. 用瀏覽器開啟 指令回傳的 **board** 路徑，或執行時加上 `--open`，按左右鍵或點鏡頭切換。Director Replay 顯示修復過的兩個錯誤。
-2. 指令輸出的 movie 是 55 秒 MP4 路徑。同目錄的 SRT 可由播放器載入。幾何色塊表示走位，提示音表示剪接點。
-3. 再次執行請加 `--overwrite`。舊版預演保留在 builds 內，manifest.json 指向最新版本。每次發布都會增加磁碟用量。
+內建示範不用安裝 pip 套件，不用 API 金鑰，也不用連網。打開指令列出的 **board** 位置（或加上 `--open`），選 **Director Replay**，用 ← 和 → 逐鏡看。指令也會列出 MP4 的位置，搭配旁邊的 UTF-8 字幕檔一起看。這支 55 秒預覽用的是幾何色塊和剪接提示音，不是完成的電影畫面。要再跑一次請加上 `--overwrite`，會產生新版本並保留舊檔。
 
-| 層級 | 條件 | 可交付內容 |
-|---|---|---|
-| L0 | 只有 Python | 分鏡檢核、離線網頁、評測與評分表 |
-| L1 | 加入 FFmpeg | 幾何動態預演、節拍、字幕 |
-| L2 | 自備影片 | 組片和選配的四類音軌混音 |
-| L3 | 宿主另有授權工具 | 由宿主生成素材並人工驗收 |
+### 怎麼更新
 
-## 常用指令
+技能包不會自動更新，也不會通知你有新版。想知道自己是不是最新版，打開 `SKILL.md`，把開頭的 `version` 和[最新版本](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/latest)比對。
+
+- **下載 ZIP 安裝的人：** 先把自己的專案檔案搬出 `onyx-discframe` 資料夾，再用新版換掉整個資料夾。
+- **用 git 安裝的人：** 在資料夾裡執行 `git pull`。
+
+想收到新版通知，可以在 GitHub 專案頁上方選 **Watch → Custom → Releases**，需要 GitHub 帳號。
+
+### 只產生分鏡板
 
 ```sh
 python scripts/render_board.py --base-dir . --shotlist assets/templates/shotlist.example.json --output board.html
-python scripts/validate_shotlist.py assets/templates/shotlist.example.json --json
-python scripts/qc_score.py assets/templates/shotlist.example.json --template
-python scripts/run_benchmark.py --self-test
-python -m unittest discover -s tests -v
 ```
 
-僅需分鏡板可直接執行第一行。使用者或宿主 AI 提供結構化分鏡。實際觀看影片後填入分數，以 `python scripts/qc_score.py scores.json --shotlist plan.json` 檢查。未提供評分時顯示 QC pending。內建 animatic 可離線預演；選用本機轉接器則需另行安裝對應渲染引擎。本套件不附模型權重、付費雲端 API 實作或自動藝術評分。範例素材路徑為示意。
+## v1.0.2 新功能
 
-要安裝為 Agent Skill，請將 onyx-discframe 整個資料夾複製到宿主的 skills 目錄。請保留目錄結構，資料夾名稱維持 `onyx-discframe` 以符合技能的 `name`，確認授權後再用於正式作品。
+- 選用的場次決策卡，會檢查必留的劇情事件有沒有遺失。
+- 六種蒙太奇的判斷指引，要說明選了哪種，也要說明否決了哪種。
+- 可以匯入手動或雲端生成的素材，不需要本機生成引擎。
+- 改善 HyperFrames 圖卡鏡頭出片和 Windows 相容性。
+- 加強外部程式、檔案路徑和系統語音的安全處理，並加入自動安全掃描，鎖定 GitHub Actions 版本。
 
-## V1｜免 MCP 本機真實動態引擎與防投影片閘門
+決策卡是選用的，既有專案不必為它修改計畫。完整內容見[更新紀錄](CHANGELOG.md)和[發布說明](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/tag/v1.0.2)。
 
-具備檔案與命令列操作權限的相容 Agent，可不依賴影片 MCP 探測並調度本機動態引擎。正式電影交付須通過真實動態檢查，**不得以靜態圖片推拉（Ken Burns）冒充電影**；通過動態檢查不代表藝術品質合格：
+## 安全與驗證
 
-```sh
-# 1. 探測本機顯卡（AMD ROCm / NVIDIA CUDA）、ComfyUI、本地模型與 Blender
-python scripts/probe_env.py
+v1.0.2 發布時的紀錄：
 
-# 2. 自動掛載本機可用動態引擎規劃分鏡
-python scripts/director.py --shotlist examples/aure.json --auto-detect
+| 檢查 | 結果 |
+|---|---|
+| 跨平台測試 | Windows、macOS、Ubuntu（Python 3.10 到 3.13）和 Debian 12，13 項全部通過。 |
+| 自動測試 | 每項執行 252 個測試，部分測試會依平台跳過。測試使用模擬的影片引擎。 |
+| HOL 安全掃描 | 資料夾名稱正確時 100/100，收錄目錄用不同名稱時 94/100。不包含選用的 Cisco 深度檢查。 |
+| 真實出片 | 在 Linux 用 HyperFrames 0.10.78 和 Blender 4.0.2 完成五鏡整合測試。這證明流程能跑，不代表藝術品質。 |
 
-# 3. 免 MCP 檢查本機 ComfyUI 節點依賴並產出真實動態鏡頭（僅限 127.0.0.1 本機迴路）
-python scripts/adapters/comfyui_adapter.py --workflow assets/workflows/wan22_ti2v_5b.workflow.json --schema assets/workflows/wan22_ti2v_5b.schema.json --deps-check
+每次改動都會執行安全掃描和跨平台測試。GitHub Actions 鎖定在確切版本，並有相依套件更新檢查和安全問題回報流程。
 
-# 4. 交付前執行防投影片真動態閘門（攔截 M1 靜態圖冒充成片）
-python scripts/core/motion_gate.py --manifest delivery.json --mode film
-```
+[安全政策](SECURITY.md) · [掃描方法](docs/security-scan.md) · [測試報告](tests/TEST_REPORT.md)（以上為英文）
 
-詳細部署與實景勘景規範見 [能力補全指南](references/capability-provisioning.md) 與 [實景查證閘門](references/reality-grounding-gate.md)。
+## 技術參考
 
-## 一鍵實機健檢與 11 鏡驗收劇本
+各級離線能力、本機影片引擎、外部工具整合和完整指令，請看[英文首頁的 Technical reference](README.md#technical-reference) 和[指令說明](docs/contracts.md)。繁體中文可看 [AI 電影製作百科](references/ai-filmmaking-encyclopedia.zh-TW.md)。
 
-```sh
-python scripts/doctor.py
-python scripts/validate_shotlist.py examples/rainy_last_bus.json
-```
+## 已知限制
 
-開拍前執行 `scripts/doctor.py` 可一次確認 FFmpeg 實測（攔截 Windows 沙盒異常）、實測可用的硬體編碼器、GPU 檔位（`requires_gguf` 與啟動參數）、ComfyUI `UnetLoaderGGUF` 節點、30 秒硬體預算規劃與磁碟空間；並內建 35 秒 9:16 11 鏡標準驗收劇本 `examples/rainy_last_bus.json`（含 `chain_from` 跨鏡連戲與配音字幕）。
+- DiscFrame 是導演與製片技能包，不含影片模型，也不是雲端影片服務。
+- v1.0.2 的真 HyperFrames 和真 Blender 只在 Linux 測過，沒有在 Windows 或 macOS 測。v1.0.1 的 Blender 驗收用的是一台 Windows 電腦。ComfyUI 還沒通過實機成片驗收。
+- HyperFrames 圖卡頁面會獨立算圖，圖片、字型和程式都要包在頁面裡。
+- 導演評測是開發者自己設計的，成片的藝術品質還沒有驗證。決策卡通過或安全分數高，不代表電影品質，也不保證安全。
+- v1.0.2 不會自動重剪，也不能做聲音先進或畫面先走的剪接（J-cut、L-cut）。
+- 不同的顯示卡、模型、驅動程式、外部服務和藝術品質，都要在自己的專案裡驗證。
 
-## 推薦製片路線與外部串接
+## 文件
 
-`ONYX DiscFrame V1` 定位為**製片中控台、連戲守門員、像素動態閘門與自動化後製剪輯線**，可自由搭配外部引擎與專業軟體：
+[English](README.md) · [技能說明](SKILL.md) · [指令說明](docs/contracts.md) · [相容性](docs/compatibility.md) · [測試報告](tests/TEST_REPORT.md) · [安全](SECURITY.md) · [更新紀錄](CHANGELOG.md) · [授權](LICENSE)
 
-- **雲端 AI 影片 API（Veo / Kling / Runway / Luma / Hailuo / Seedance / Sora）**：先跑分鏡與首幀定妝（Stills-First Gate）並用 `director.py --remaining <預算>` 控費，再把 API 回傳片段交由技能包驗動態、混音配字幕與 `--replace` 局部重剪。
-- **本機 ComfyUI（`M3_NEURAL_VIDEO`）**：透過 `127.0.0.1:8188` 全自動上傳首幀、採 `VAEDecodeTiled` 與 AMD `--fp16-vae`、爆顯存自動降階重試（`4n+1`）與 `chain_from` 末幀銜接。
-- **Blender 載入真實 3D 資產（`M2_3D_RENDER`）**：在 Blender 鏡頭腳本中重用合法授權的角色、道具與場景資產。`--asset-glb` / `--asset-fbx` 是內附 Blender 範本的參數；`.blend` 資產可由自訂腳本載入。使用 `director.py --render ... --blender-script ...` 調度渲染，每一鏡的分鏡資料會經 `ONYX_SHOT_CONTEXT` 交給你的腳本。沒有提供 `--blender-script` 時，內附範本只供預演，不會被當成正式成片交付。資產重用有助於角色與產品一致性，但不能保證完全一致。
-- **混血多引擎與動態圖形**：同一份 `shotlist.json` 可依 `production_intent` 混剪人物演技鏡、3D 產品鏡與 `HyperFrames` / Remotion 字卡動效鏡，並支援外部錄音室配音／音效 WAV 混音與母帶輸出審查。
-
-## 發布驗收與限制
-
-離線 CI 已驗證 Windows、Ubuntu、macOS（Python 3.10～3.13）與 Debian 12，共 13 個 Job。詳見[驗收紀錄](tests/TEST_REPORT.md)的各平台跳過項目及測試範圍。各版本的 CI 結果都列在驗收紀錄。V1.0.1 的實機驗收在一台 Windows 電腦上進行：Blender 成片已實機完成並通過人工驗收，ComfyUI 成片尚未通過實機驗收。變更列於[更新紀錄](CHANGELOG.md)。實際 GPU、驅動、模型、外部服務及藝術品質仍須針對專案驗證。本套件不內附真人級演員、動畫資產或外部生成引擎；上方 GIF 是節奏預演及獨立示意動畫，不是一鍵電影品質評測。
-
-V1.0.2 新增選用的場次決策卡、六種蒙太奇的判斷方法（[說明](references/narrative-montage.md)），以及每次改動都會執行的[安全掃描](docs/security-scan.md)。決策卡只記錄導演決定，不會自動剪片；通過檢查也不代表藝術品質合格。
-
-完整四步 SOP 與母帶交付審查清單見 [製片路線、外部串接與輸出審查指南](references/production-routes-and-integrations.md)。
+由台灣的 ONYX Creative Lab 製作。歡迎到 [GitHub Issues](https://github.com/DJAndy0102/ONYX-DiscFrame/issues) 回饋或參與。
