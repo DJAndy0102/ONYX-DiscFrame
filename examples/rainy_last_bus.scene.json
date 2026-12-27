@@ -1,0 +1,43 @@
+{
+  "contract_version": "1.0",
+  "scene_id": "last_bus_wait",
+  "assumptions": ["The film does not say why she is out so late, so the card does not invent a reason."],
+  "intent": {
+    "feeling_from": "alone and possibly too late",
+    "feeling_to": "carried home by a stranger's small kindness",
+    "viewer_knows": "From s03 the viewer knows the bus is one minute away. She has not looked at the sign.",
+    "characters_know": "She only knows it is the last one.",
+    "reveal_order": ["the shelter is empty", "someone needs this bus", "one minute is left", "she is still unsure", "the headlights answer"],
+    "rhythm": [
+      {"phase": "setup", "shot_ids": ["s01", "s02"], "why": "Let the empty shelter be read before she disturbs it."},
+      {"phase": "pressure", "shot_ids": ["s03"], "why": "One number starts the clock; nothing else competes with it."},
+      {"phase": "pause", "shot_ids": ["s04"], "why": "Her uncertainty needs time because the viewer already has the answer."},
+      {"phase": "release", "shot_ids": ["s05", "s06"], "why": "Light arrives before the bus does, then she moves."}
+    ]
+  },
+  "montage": {
+    "method": "narrative",
+    "why": "One place and one line of time; the meaning is in the order the viewer learns things.",
+    "rejected": [
+      {"method": "cross_cut", "why_not": "Cutting to the driving bus would confirm it is coming and remove the doubt s04 depends on."},
+      {"method": "rhythmic", "why_not": "Speeding up would turn waiting into a chase and hide her face."}
+    ]
+  },
+  "must_events": [
+    {"event_id": "deadline", "what": "The viewer reads that this is the last bus and one minute remains", "shot_ids": ["s02", "s03"]},
+    {"event_id": "arrival", "what": "The bus is seen before she reacts to it", "shot_ids": ["s05"]}
+  ],
+  "shots": [
+    {"shot_id": "s01", "new_information": "Nobody else is waiting here at this hour.", "feeling": "Curiosity turns into slight unease.", "reaction": "None yet; the rain is the only thing moving.", "cut_on": "Her footsteps enter the sound before she enters the frame.", "delete_test": "keep"},
+    {"shot_id": "s02", "new_information": "She ran, so this bus matters to her.", "feeling": "Unease becomes hope on her behalf.", "reaction": "She speaks to the bus as if it could hear, then shakes the umbrella.", "cut_on": "Her eyes begin to lift, before they reach the sign.", "delete_test": "keep"},
+    {"shot_id": "s03", "new_information": "One minute is left.", "feeling": "The viewer moves ahead of her and starts to count.", "reaction": "Withheld: she has not seen it.", "cut_on": "The second blink of the sign, once the number can be read.", "delete_test": "keep"},
+    {"shot_id": "s04", "new_information": "She does not trust that it will come.", "feeling": "The viewer wants to tell her.", "reaction": "She checks the phone, breathes out, then looks to the street.", "cut_on": "Her pupils catch a light that we have not seen yet.", "hold_for": "The breath and the look are separate thoughts; keep both.", "alternative": "If the look fails, cut on the breath and let the engine sound carry s05.", "delete_test": "keep"},
+    {"shot_id": "s05", "new_information": "The bus is real.", "feeling": "Relief, before she shows any.", "reaction": "The street answers her look.", "cut_on": "The splash hits, giving her the cue to move.", "delete_test": "keep"},
+    {"shot_id": "s06", "new_information": "She lets herself believe it.", "feeling": "Relief becomes action.", "reaction": "Headlights cross her coat, then the hand goes up.", "cut_on": "The hand reaches full height; do not wait for it to fall.", "delete_test": "keep"}
+  ],
+  "edit_plan": [
+    {"shot_id": "s03", "state": "planned", "time_source": "estimate", "in_s": 0, "out_s": 2, "reason": "A readable number needs less time than the three seconds generated."},
+    {"shot_id": "s04", "state": "planned", "time_source": "shotlist", "in_s": 0, "out_s": 3, "reason": "Give the pause the full take."}
+  ],
+  "review": {"status": "NEEDS_REVIEW"}
+}

@@ -54,6 +54,18 @@ requested adjacent SRT is written first, with rollback on ordinary MP4
 commit failure. Separate paths have no group atomicity. Replacing an
 existing SRT requires bundle mode. Use trusted local media and fonts.
 
+## Scene decision card (optional)
+
+`scripts/check_scene.py CARD.json --shotlist SHOTLIST.json` reads
+`schemas/scene-decision.schema.json`. Unknown `contract_version` values are
+rejected. Cards are data only: no field is opened, fetched or executed, and no
+render, cache key or existing command reads them. In `edit_plan`, `in_s` and
+`out_s` are seconds from the start of that shot's own clip, and `time_source`
+says where the numbers come from. `planned` timing is an intention (`shotlist`
+or `estimate`); `observed` timing is `measured` and must carry the SHA-256 of
+the media. It is not the 2–8 s generation check, which is unchanged.
+A clean check means the references hold together, not that the scene works.
+
 ## Adapter boundary
 
 Import adapters.registry from scripts. The built-in animatic adapter is
