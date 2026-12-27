@@ -42,6 +42,7 @@ from core.hardware_profiles import (
     resolve_workflow_candidates,
 )
 from core.paths import safe_rel_path
+from core.tools import find_tool, require_tool
 from core.validation import canonical_json_dumps, sha256_canonical
 import probe_env
 import qc_score
@@ -499,7 +500,7 @@ def maybe_auto_start_comfyui(
 
 def _extract_last_frame(video_path: Path, out_png: Path) -> bool:
     """Extract the final frame of a rendered clip via local FFmpeg for cross-shot I2V chaining."""
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = find_tool("ffmpeg")
     if not ffmpeg or not video_path.is_file():
         return False
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -1144,7 +1145,7 @@ def _identical_blender_clips(records: list[dict], work: Path) -> list[str]:
         if (record.get("provenance") or {}).get("backend") != "blender_headless_cli":
             continue
         r = subprocess.run(
-            ["ffmpeg", "-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe",
+            [require_tool("ffmpeg"), "-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe",
              "-i", str(work / record["output_path"]), "-map", "0:v:0", "-f", "md5", "-"],
             capture_output=True, text=True, timeout=120.0,
         )
@@ -1154,7 +1155,7 @@ def _identical_blender_clips(records: list[dict], work: Path) -> list[str]:
 
 
 def _extract_frame_at(video_path: Path, timestamp_s: float, out_png: Path) -> bool:
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = find_tool("ffmpeg")
     if not ffmpeg or not video_path.is_file():
         return False
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -1230,7 +1231,7 @@ def _generate_review_pack(
 
     strip_path = review_dir / "continuity_strip.png"
     strip_ok = False
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = find_tool("ffmpeg")
     if ffmpeg and all_frames_ok and clip_paths:
         n_rows = len(clip_paths)
         vf = (

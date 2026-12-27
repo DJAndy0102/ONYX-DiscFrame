@@ -8,9 +8,10 @@ mixing any user-supplied BGM/ambient audio tracks.
 """
 from pathlib import Path
 import os
-import shutil
 import subprocess
 import sys
+
+from core.tools import find_tool, system_tool
 
 # Constant. Text, voice and output path are passed as environment values.
 _WINDOWS_TTS_SCRIPT = (
@@ -51,9 +52,10 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
         return {"ok": False, "backend": "none", "reason": "empty_text"}
 
     out_wav.parent.mkdir(parents=True, exist_ok=True)
-    if sys.platform == "darwin" and shutil.which("say"):
+    say = system_tool("say") if sys.platform == "darwin" else None
+    if say:
         tmp_aiff = out_wav.with_suffix(".aiff")
-        cmd = ["say", "-o", str(tmp_aiff)]
+        cmd = [say, "-o", str(tmp_aiff)]
         if voice:
             cmd += ["-v", voice]
         cmd += ["-f", "-"]
@@ -61,7 +63,7 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
             r = subprocess.run(cmd, input=clean.encode("utf-8"), capture_output=True, timeout=timeout_s)
             if r.returncode != 0 or not tmp_aiff.is_file():
                 return {"ok": False, "backend": "macos_say", "reason": "say_failed"}
-            conv = shutil.which("afconvert") or shutil.which("ffmpeg")
+            conv = system_tool("afconvert") or find_tool("ffmpeg")
             if conv and Path(conv).name == "afconvert":
                 r2 = subprocess.run(
                     [conv, "-f", "WAVE", "-d", "LEI16@48000", str(tmp_aiff), str(out_wav)],
@@ -85,7 +87,7 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
 
     if sys.platform == "win32":
         # Prefer Windows PowerShell 5.1 (powershell.exe) because System.Speech is built-in there.
-        ps = shutil.which("powershell.exe") or shutil.which("powershell")
+        ps = system_tool("powershell")
         if ps:
             env = {**os.environ, "ONYX_TTS_TEXT": clean, "ONYX_TTS_OUT": str(out_wav.resolve()),
                    "ONYX_TTS_VOICE": voice or ""}
@@ -162,7 +164,7 @@ def apply_clip_audio_policy(
     tts_shot_ids: set[str] | None = None,
 ) -> list[Path]:
     """Strip native audio on shots configured with audio_source='tts' or 'mute' (or active TTS) to prevent double vocals (F3.3)."""
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = find_tool("ffmpeg")
     if not ffmpeg:
         return list(clip_paths)
     out_paths: list[Path] = []

@@ -86,7 +86,9 @@ class CoreDefectCase(unittest.TestCase):
         script.write_text(FAKE_ENGINE.format(
             log=str(log), clips=[str(self.vids[c]) for c in clips], mode=mode), encoding="utf-8")
         cli = script
-        if sys.platform == "win32":
+        if sys.platform == "win32" and name == "blender":
+            cli = shared._windows_program(script)
+        elif sys.platform == "win32":
             cli = self.work / f"{name}.cmd"
             cli.write_text(f'@echo off\r\n"{sys.executable}" "{script}" %*\r\nexit /b %errorlevel%\r\n', encoding="utf-8")
         else:

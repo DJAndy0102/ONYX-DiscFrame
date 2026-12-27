@@ -8,7 +8,6 @@ from decimal import Decimal
 import os
 from pathlib import Path
 import platform
-import shutil
 import sys
 
 import assemble
@@ -19,6 +18,7 @@ from core import orchestrator
 from core.paths import primary, safe_rel_path
 from core.policy import money
 from core.shot_binding import resolve_intent
+from core.tools import find_tool
 from core.validation import canonical_json_dumps, read_json
 import probe_env
 from render_board import report
@@ -40,7 +40,7 @@ def resources():
             ram = None
     except (OSError, ValueError, AttributeError):
         pass
-    tools = {name: bool(shutil.which(name)) for name in ('ffmpeg','ffprobe','blender','node')}
+    tools = {name: bool(find_tool(name)) for name in ('ffmpeg','ffprobe','blender','node')}
     try:
         cpus = len(os.sched_getaffinity(0))
     except (AttributeError, OSError):

@@ -13,7 +13,7 @@ python scripts/probe_env.py
 It inspects:
 - **GPUs & VRAM**: NVIDIA (`nvidia-smi`), AMD (`rocm-smi` / Windows CIM), and PyTorch CUDA/HIP availability.
 - **Local ComfyUI**: loopback `http://127.0.0.1:8188/system_stats` + local install paths (`C:\ComfyUI`, `~/ComfyUI`, `$COMFYUI_DIR`) + discovered video weights (`.gguf`, `.safetensors` for Wan 2.2, LTX-2.3/2.5, HunyuanVideo, etc.).
-- **Local Blender**: `blender --version` on PATH or standard Windows install path.
+- **Local Blender**: `blender --version` on PATH or standard Windows install path. On Windows it must be `blender.exe`, not a `.cmd` or `.bat` file.
 - **Support tools**: `ffmpeg`, `ffprobe`, `wsl`, `docker`, `node`, `git`.
 - **`minimal_run_plans`**: Automatically computed, hardware-tailored minimal setup options for ordinary PCs that have no video engines or weights installed yet.
 

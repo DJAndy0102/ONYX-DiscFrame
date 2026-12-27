@@ -1,5 +1,6 @@
 """V1 Regression Suite: Real Pixel Content Gate, Hardware-Adaptive Profiles, and End-to-End director --render."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -23,8 +25,23 @@ def _ffmpeg(*args: str) -> None:
     subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *args], check=True)
 
 
+def _windows_program(script: Path) -> Path:
+    """A real .exe beside script that runs it, made from the launcher pip gives console scripts."""
+    from pip._vendor import distlib
+    body = io.BytesIO()
+    with zipfile.ZipFile(body, "w") as archive:
+        archive.writestr("__main__.py", f"import runpy\nrunpy.run_path({str(script)!r}, run_name='__main__')\n")
+    program = script.with_suffix(".exe")
+    launcher = (Path(distlib.__file__).parent / "t64.exe").read_bytes()
+    program.write_bytes(launcher + f'#!"{sys.executable}"\r\n'.encode("utf-8") + body.getvalue())
+    return program
+
+
 def _write_mock_cli(directory: Path, stem: str, target_mp4: Path) -> Path:
-    """Create a cross-platform executable mock CLI that copies target_mp4 to --output."""
+    """Create a cross-platform executable mock CLI that copies target_mp4 to --output.
+
+    On Windows Blender is a program and an npm-installed HyperFrames is a .cmd launcher.
+    """
     py_script = directory / f"{stem}.py"
     py_script.write_text(
         "#!/usr/bin/env python3\n"
@@ -33,6 +50,8 @@ def _write_mock_cli(directory: Path, stem: str, target_mp4: Path) -> Path:
         f"shutil.copyfile({str(target_mp4)!r}, out)\n",
         encoding="utf-8",
     )
+    if sys.platform == "win32" and "blender" in stem:
+        return _windows_program(py_script)
     if sys.platform == "win32":
         cmd_wrapper = directory / f"{stem}.cmd"
         cmd_wrapper.write_text(

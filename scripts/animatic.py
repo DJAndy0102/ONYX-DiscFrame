@@ -12,6 +12,7 @@ from core.atomic import staging_dir, atomic_commit_file, commit_bundle_dir
 from core.paths import primary, safe_rel_path, to_posix_rel
 from core.validation import read_json, check
 from core.errors import cli
+from core.tools import find_tool, require_tool
 from validate_shotlist import validate
 
 
@@ -28,9 +29,9 @@ def command(args, cwd=None):
 
 
 def capabilities():
-    if not all(map(shutil.which,('ffmpeg','ffprobe'))):
+    if not all(map(find_tool,('ffmpeg','ffprobe'))):
         raise RuntimeError('FFMPEG_MISSING')
-    filters = command(['ffmpeg','-nostdin','-hide_banner','-filters'])
+    filters = command([require_tool('ffmpeg'),'-nostdin','-hide_banner','-filters'])
     return {name:name in filters.split() for name in ('drawtext','drawbox','color','overlay','sine')}
 
 
@@ -186,7 +187,7 @@ def render(shots,root,*,bundle=False,width=640,height=360,fps=12,audio='beep',
         reason = None if osd else 'drawtext unavailable'
         if font:
             shutil.copyfile(font,work/'face.ttf')
-        version=command(['ffmpeg','-version']).split()[2].lstrip('n').split('.')[0]
+        version=command([require_tool('ffmpeg'),'-version']).split()[2].lstrip('n').split('.')[0]
         graph_flag='-/filter_complex' if version.isdigit() and int(version)>=8 else '-filter_complex_script'
         while True:
             graph(work,shots,frames,width,height,fps,osd,audio,font)

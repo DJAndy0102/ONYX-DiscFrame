@@ -9,7 +9,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
@@ -19,11 +18,12 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from adapters.base import AdapterCapabilities, BaseAdapter, ShotRequest, ShotResult
 from core.paths import safe_rel_path, to_posix_rel
+from core.tools import find_tool
 from core.validation import plain
 
 
 def find_blender_executable() -> str | None:
-    exe = shutil.which("blender")
+    exe = find_tool("blender")
     if exe:
         return exe
     if sys.platform == "win32":
@@ -73,6 +73,9 @@ class BlenderAdapter(BaseAdapter):
     def _render(self, req: ShotRequest, path: Path) -> ShotResult:
         if not self.blender_exe:
             raise RuntimeError("BLENDER_NOT_INSTALLED")
+        program = Path(self.blender_exe)
+        if sys.platform == "win32" and not (program.is_absolute() and program.suffix.lower() == ".exe"):
+            raise RuntimeError("BLENDER_EXE_REQUIRED")
         if not self.script_path:
             raise ValueError("BLENDER_SCRIPT_REQUIRED")
         safe_script = safe_rel_path(self.base, str(self.script_path), allow_exts=(".py",))

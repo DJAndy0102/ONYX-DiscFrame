@@ -22,12 +22,13 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from adapters.comfyui_adapter import check_workflow_deps
+from core.tools import find_tool
 import probe_env
 
 
 def _smoke_test_ffmpeg() -> dict:
-    ffmpeg = shutil.which("ffmpeg")
-    ffprobe = shutil.which("ffprobe")
+    ffmpeg = find_tool("ffmpeg")
+    ffprobe = find_tool("ffprobe")
     if not ffmpeg or not ffprobe:
         return {
             "ok": False,

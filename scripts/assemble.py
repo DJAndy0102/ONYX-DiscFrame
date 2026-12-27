@@ -21,6 +21,7 @@ from fractions import Fraction
 
 from core.paths import safe_rel_path as local_path
 from core.atomic import staging_dir as staging, atomic_commit_file
+from core.tools import find_tool, require_tool
 
 
 GAINS = {"music": 0.20, "ambience": 0.30, "effects": 0.65, "dialogue": 1.0}
@@ -61,12 +62,12 @@ def parse_manifest(data, base):
 def run(cmd):
     r = subprocess.run([str(x) for x in cmd], capture_output=True, text=True, encoding='utf-8', errors='replace', stdin=subprocess.DEVNULL)
     if r.returncode:
-        raise RuntimeError(f"{cmd[0]} failed: {r.stderr[-2500:]}")
+        raise RuntimeError(f"{Path(cmd[0]).stem} failed: {r.stderr[-2500:]}")
     return r.stdout
 
 
 def probe(path):
-    d = json.loads(run(["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-show_format", "-of", "json", path]))
+    d = json.loads(run([require_tool("ffprobe"), "-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-show_format", "-of", "json", path]))
     v = next((s for s in d.get("streams", []) if s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")), None)
     a = next((s for s in d.get("streams", []) if s["codec_type"] == "audio"), None)
     return v, a, d.get("format", {})
@@ -89,7 +90,7 @@ def signature(v, a):
 
 
 def ff():
-    return ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-filter_threads", "1", "-filter_complex_threads", "1"]
+    return [require_tool("ffmpeg"), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-filter_threads", "1", "-filter_complex_threads", "1"]
 
 
 def source(path):
@@ -231,7 +232,7 @@ def main(argv=None):
         for c in clips:
             print(f"  {c}")
         return 0
-    if not all(shutil.which(x) for x in ("ffmpeg", "ffprobe")):
+    if not all(find_tool(x) for x in ("ffmpeg", "ffprobe")):
         print("ffmpeg and ffprobe required", file=sys.stderr)
         return 1
     try:
