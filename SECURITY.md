@@ -6,14 +6,15 @@ Security reports are accepted for the latest stable release of ONYX-DiscFrame.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.0.1 | Yes |
-| 1.0.0 | No |
+| Latest release | Yes |
+| Earlier releases | No |
+
+Every release must pass the checks in [docs/security-scan.md](docs/security-scan.md).
 
 ## Reporting a Vulnerability
 
-Please report security vulnerabilities privately through GitHub Private Vulnerability Reporting, if available.
-
-If private reporting is unavailable, contact the repository maintainer privately to arrange a secure reporting channel.
+1. Open the repository's **Security** tab and choose **Report a vulnerability**. The report stays private.
+2. If that button is not shown, open a public issue titled "Security contact request" with no other details. The maintainer will arrange a private channel.
 
 Please include:
 

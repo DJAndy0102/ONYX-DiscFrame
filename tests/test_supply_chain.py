@@ -1,4 +1,4 @@
-"""Release gate for workflows: pinned actions, read-only permissions, nothing reported outside."""
+"""Release gate for workflows: pinned actions, read-only permissions, exact names."""
 from pathlib import Path
 import re
 import unittest
@@ -38,6 +38,23 @@ class WorkflowTests(unittest.TestCase):
         self.assertRegex(gate, r"fail_on_severity: (high|medium|low|info)\b")
         self.assertNotIn("min_score", record)
         self.assertNotIn("continue-on-error", flow)
+
+
+class NamingTests(unittest.TestCase):
+    def test_names_and_references_survive_case_sensitive_systems(self):
+        skip = {".git", "__pycache__"}
+        paths = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*") if not skip & set(p.relative_to(ROOT).parts)}
+        self.assertEqual(len(paths), len({p.lower() for p in paths}))
+        self.assertIn("SKILL.md", paths)
+        actual = {p.lower(): p for p in paths}
+        checked = 0
+        for doc in sorted(p for p in paths if p.endswith(".md")):
+            text = (ROOT / doc).read_text(encoding="utf-8")
+            for ref in re.findall(r"(?<![\w/.:-])((?:[\w.-]+/)+[\w.-]+\.(?:md|json|py|html|yml|gif|svg))(?!\w)", text):
+                if ref.lower() in actual:
+                    checked += 1
+                    self.assertEqual(ref, actual[ref.lower()], doc)
+        self.assertGreater(checked, 50)
 
 
 if __name__ == "__main__":
