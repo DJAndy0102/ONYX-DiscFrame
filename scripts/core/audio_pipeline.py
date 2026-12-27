@@ -7,9 +7,21 @@ Gracefully skips TTS on headless Linux while still generating accurate SRT subti
 mixing any user-supplied BGM/ambient audio tracks.
 """
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
+
+# Constant. Text, voice and output path are passed as environment values.
+_WINDOWS_TTS_SCRIPT = (
+    "$ErrorActionPreference='Stop';"
+    "Add-Type -AssemblyName System.Speech;"
+    "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+    "if ($env:ONYX_TTS_VOICE) { $s.SelectVoice($env:ONYX_TTS_VOICE) };"
+    "$s.SetOutputToWaveFile($env:ONYX_TTS_OUT);"
+    "$s.Speak($env:ONYX_TTS_TEXT);"
+    "$s.Dispose();"
+)
 
 
 def _format_srt_time(seconds: float) -> str:
@@ -44,9 +56,9 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
         cmd = ["say", "-o", str(tmp_aiff)]
         if voice:
             cmd += ["-v", voice]
-        cmd.append(clean)
+        cmd += ["-f", "-"]
         try:
-            r = subprocess.run(cmd, capture_output=True, timeout=timeout_s)
+            r = subprocess.run(cmd, input=clean.encode("utf-8"), capture_output=True, timeout=timeout_s)
             if r.returncode != 0 or not tmp_aiff.is_file():
                 return {"ok": False, "backend": "macos_say", "reason": "say_failed"}
             conv = shutil.which("afconvert") or shutil.which("ffmpeg")
@@ -75,19 +87,10 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
         # Prefer Windows PowerShell 5.1 (powershell.exe) because System.Speech is built-in there.
         ps = shutil.which("powershell.exe") or shutil.which("powershell")
         if ps:
-            escaped = clean.replace("'", "''")
-            out_str = str(out_wav.resolve()).replace("'", "''")
-            voice_stmt = f"$s.SelectVoice('{voice.replace(chr(39), chr(39)*2)}');" if voice else ""
-            script = (
-                "Add-Type -AssemblyName System.Speech;"
-                "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
-                f"{voice_stmt}"
-                f"$s.SetOutputToWaveFile('{out_str}');"
-                f"$s.Speak('{escaped}');"
-                "$s.Dispose();"
-            )
+            env = {**os.environ, "ONYX_TTS_TEXT": clean, "ONYX_TTS_OUT": str(out_wav.resolve()),
+                   "ONYX_TTS_VOICE": voice or ""}
             try:
-                r = subprocess.run([ps, "-NoProfile", "-Command", script], capture_output=True, timeout=timeout_s)
+                r = subprocess.run([ps, "-NoProfile", "-Command", _WINDOWS_TTS_SCRIPT], env=env, capture_output=True, timeout=timeout_s)
                 if r.returncode == 0 and out_wav.is_file() and out_wav.stat().st_size > 0:
                     return {"ok": True, "backend": "windows_sapi_powershell", "path": str(out_wav)}
                 return {"ok": False, "backend": "windows_sapi_powershell", "reason": "sapi_failed"}

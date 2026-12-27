@@ -1,0 +1,48 @@
+# Security gate, separate from the business tests in ci.yml.
+# Read-only token, no secrets, nothing is reported to HOL or uploaded.
+# The repository is checked out as "onyx-discframe" because the scanner compares
+# the skill name with its folder, and that is the documented install folder.
+name: hol-plugin-scanner
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hol-plugin-scanner-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          path: onyx-discframe
+      - uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        with:
+          plugin_dir: ${{ github.workspace }}/onyx-discframe
+          format: json
+          min_score: 95
+          fail_on_severity: high
+          publish_hint: false
+          pr_comment: "off"
+  # Record only, never a gate: public catalogs clone every submission into a folder
+  # with another name, which costs the name check. Keep both numbers apart.
+  catalog-view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          path: contributed
+      - uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        with:
+          plugin_dir: ${{ github.workspace }}/contributed
+          format: json
+          publish_hint: false
+          pr_comment: "off"
