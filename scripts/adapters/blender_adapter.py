@@ -93,7 +93,8 @@ class BlenderAdapter(BaseAdapter):
             "--output", str(path),
             "--duration", str(req.duration_s),
             "--aspect", req.aspect_ratio,
-            "--prompt", req.prompt,
+            # A prompt that starts with "-" would read as another option; "=" keeps it a value.
+            *([f"--prompt={req.prompt}"] if req.prompt.startswith("-") else ["--prompt", req.prompt]),
         ]
         env = dict(os.environ)
         env.pop("ONYX_SHOT_CONTEXT", None)

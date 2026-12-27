@@ -9,6 +9,8 @@ Under review. Nothing here is in the `v1.0.1` tag or its download.
 - Every GitHub Action is pinned to a full commit SHA, and Dependabot checks for updates weekly.
 - The official HOL scanner runs on every pull request and every push to `main`. The gate is a score of 95 with nothing at high severity or above. Reporting to HOL, online probing and extra permissions stay off.
 - Dialogue text is handled more strictly on its way to the Windows and macOS system voices. Update if you use the system voices.
+- Local programs are found only in the full folder paths on `PATH` and started by full path. System programs come from the system folder. On Windows, Blender, FFmpeg and Node.js must be `.exe` files. A HyperFrames install from npm keeps working.
+- A shot ID must be usable as a file name before it can be rendered. Chinese, other Unicode, spaces and most punctuation stay valid. The validator warns about the rest with `BAD_SHOT_ID`.
 - `SECURITY.md` explains private reporting. `docs/security-scan.md` explains the scan records and the release package checks. Tests check the skill name, folder names, letter case, front matter and referenced paths.
 
 **Directing**

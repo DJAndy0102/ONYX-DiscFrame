@@ -56,6 +56,20 @@ def safe_rel_path(base_dir, raw, *, allow_exts=None):
     return current
 
 
+def is_file_stem(text):
+    """True when text can be used inside one file name on every platform. Unicode and spaces are fine."""
+    return (isinstance(text, str) and bool(text.strip()) and text not in ('.', '..')
+            and not any(c in '/:' + chr(92) or unicodedata.category(c) in ('Cc', 'Cs') for c in text)
+            and not reserved(text + '.mp4'))
+
+
+def shot_file(folder, shot_id, suffix):
+    """Path of a per-shot file directly inside folder, or ValueError."""
+    if not is_file_stem(shot_id):
+        raise ValueError('PATH_ESCAPE')
+    return safe_rel_path(folder, shot_id + suffix)
+
+
 def to_posix_rel(base_dir, path):
     return _resolve(path).relative_to(_resolve(base_dir)).as_posix()
 

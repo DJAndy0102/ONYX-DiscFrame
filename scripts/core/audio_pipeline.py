@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 
+from core.paths import safe_rel_path, shot_file
 from core.tools import find_tool, system_tool
 
 # Constant. Text, voice and output path are passed as environment values.
@@ -51,7 +52,15 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
     if not clean:
         return {"ok": False, "backend": "none", "reason": "empty_text"}
 
-    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    # A NUL cannot be passed to any program or file name.
+    if not isinstance(voice or "", str) or any("\0" in v for v in (clean, voice or "", str(out_wav))):
+        return {"ok": False, "backend": "none", "reason": "invalid_characters"}
+
+    try:
+        out_wav = out_wav.resolve()
+        out_wav.parent.mkdir(parents=True, exist_ok=True)
+    except ValueError:  # Half of a surrogate pair: no file can have this name.
+        return {"ok": False, "backend": "none", "reason": "invalid_characters"}
     say = system_tool("say") if sys.platform == "darwin" else None
     if say:
         tmp_aiff = out_wav.with_suffix(".aiff")
@@ -72,7 +81,7 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
                 )
             elif conv:
                 r2 = subprocess.run(
-                    [conv, "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-i", str(tmp_aiff), "-ar", "48000", "-ac", "2", str(out_wav)],
+                    [conv, "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-i", str(tmp_aiff), "-ar", "48000", "-ac", "2", str(out_wav)],
                     capture_output=True,
                     timeout=timeout_s,
                 )
@@ -82,21 +91,21 @@ def synthesize_dialogue_wav(text: str, out_wav: Path, voice: str | None = None, 
             if r2.returncode == 0 and out_wav.is_file() and out_wav.stat().st_size > 0:
                 return {"ok": True, "backend": "macos_say", "path": str(out_wav)}
             return {"ok": False, "backend": "macos_say", "reason": "convert_failed"}
-        except (OSError, subprocess.SubprocessError) as exc:
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
             return {"ok": False, "backend": "macos_say", "reason": str(exc)}
 
     if sys.platform == "win32":
         # Prefer Windows PowerShell 5.1 (powershell.exe) because System.Speech is built-in there.
         ps = system_tool("powershell")
         if ps:
-            env = {**os.environ, "ONYX_TTS_TEXT": clean, "ONYX_TTS_OUT": str(out_wav.resolve()),
+            env = {**os.environ, "ONYX_TTS_TEXT": clean, "ONYX_TTS_OUT": str(out_wav),
                    "ONYX_TTS_VOICE": voice or ""}
             try:
                 r = subprocess.run([ps, "-NoProfile", "-Command", _WINDOWS_TTS_SCRIPT], env=env, capture_output=True, timeout=timeout_s)
                 if r.returncode == 0 and out_wav.is_file() and out_wav.stat().st_size > 0:
                     return {"ok": True, "backend": "windows_sapi_powershell", "path": str(out_wav)}
                 return {"ok": False, "backend": "windows_sapi_powershell", "reason": "sapi_failed"}
-            except (OSError, subprocess.SubprocessError) as exc:
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 return {"ok": False, "backend": "windows_sapi_powershell", "reason": str(exc)}
 
     return {"ok": False, "backend": "unavailable", "reason": "no_os_native_tts_on_platform"}
@@ -141,8 +150,11 @@ def build_subtitles_srt(
 def _measured_clip_duration(work_dir: Path, rec: dict | None, fallback_s: float) -> float:
     """Measure real rendered clip duration via ffprobe when available so audio offsets never overshoot."""
     if rec and rec.get("output_path"):
-        clip_path = work_dir / str(rec["output_path"])
-        if clip_path.is_file():
+        try:
+            clip_path = safe_rel_path(work_dir, str(rec["output_path"]))
+        except ValueError:
+            clip_path = None
+        if clip_path is not None and clip_path.is_file():
             try:
                 import assemble
                 v, _a, fmt = assemble.probe(clip_path)
@@ -232,7 +244,7 @@ def prepare_audio_tracks(
         elif audio_src == "mute":
             muted_shots += 1
         elif text and total_len > 0.1:
-            wav_path = work_dir / "_runtime_audio" / f"{idx:03d}_{sid}_vo.wav"
+            wav_path = shot_file(work_dir / "_runtime_audio", f"{idx:03d}_{sid}", "_vo.wav")
             res = synth(text, wav_path, voice=shot.get("voice"))
             if res.get("ok") and wav_path.is_file():
                 safe_start = round(min(cursor, max(0.0, total_len - 0.1)), 3)

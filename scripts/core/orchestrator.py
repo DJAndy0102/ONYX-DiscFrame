@@ -41,7 +41,7 @@ from core.hardware_profiles import (
     is_model_format_accepted,
     resolve_workflow_candidates,
 )
-from core.paths import safe_rel_path
+from core.paths import is_file_stem, safe_rel_path, shot_file
 from core.tools import find_tool, require_tool
 from core.validation import canonical_json_dumps, sha256_canonical
 import probe_env
@@ -224,8 +224,11 @@ def _build_candidate_five_dim_hashes(
 
 
 def _load_approved_entry(sid: str, approved_dir: Path) -> tuple[Path, dict] | None:
-    mp4_path = approved_dir / f"{sid}.mp4"
-    meta_path = approved_dir / f"{sid}.meta.json"
+    try:
+        mp4_path = shot_file(approved_dir, sid, ".mp4")
+        meta_path = shot_file(approved_dir, sid, ".meta.json")
+    except ValueError:
+        return None
     if not mp4_path.is_file() or not meta_path.is_file():
         return None
     try:
@@ -242,8 +245,9 @@ def _load_approved_entry(sid: str, approved_dir: Path) -> tuple[Path, dict] | No
 
 
 def _save_approved_clip(sid: str, clip_file: Path, shot_record: dict, five_dim: dict, approved_dir: Path) -> dict:
+    dst_mp4 = shot_file(approved_dir, sid, ".mp4")
+    dst_meta = shot_file(approved_dir, sid, ".meta.json")
     approved_dir.mkdir(parents=True, exist_ok=True)
-    dst_mp4 = approved_dir / f"{sid}.mp4"
     if clip_file.resolve() != dst_mp4.resolve():
         shutil.copyfile(clip_file, dst_mp4)
     clip_sha = _file_sha256(dst_mp4)
@@ -255,7 +259,7 @@ def _save_approved_clip(sid: str, clip_file: Path, shot_record: dict, five_dim: 
         "motion_gate_version": five_dim["motion_gate_version"],
         "shot_record": shot_record,
     }
-    (approved_dir / f"{sid}.meta.json").write_bytes(canonical_json_dumps(meta).encode("utf-8"))
+    dst_meta.write_bytes(canonical_json_dumps(meta).encode("utf-8"))
     return meta
 
 
@@ -372,9 +376,10 @@ def _save_gate_dispute(
     analysis: dict | None,
     review_dir: Path,
 ) -> dict:
-    dispute_dir = review_dir / "gate_disputes"
+    dispute_dir = safe_rel_path(review_dir, "gate_disputes")
+    dst_mp4 = shot_file(dispute_dir, sid, "_dispute.mp4")
+    dst_json = shot_file(dispute_dir, sid, "_dispute.json")
     dispute_dir.mkdir(parents=True, exist_ok=True)
-    dst_mp4 = dispute_dir / f"{sid}_dispute.mp4"
     if clip_file.is_file():
         shutil.copyfile(clip_file, dst_mp4)
     payload = {
@@ -389,7 +394,6 @@ def _save_gate_dispute(
         "gate_errors": gate_errors,
         "pixel_analysis": analysis,
     }
-    dst_json = dispute_dir / f"{sid}_dispute.json"
     dst_json.write_bytes(canonical_json_dumps(payload).encode("utf-8"))
     return {"video": str(dst_mp4), "report": str(dst_json)}
 
@@ -397,9 +401,10 @@ def _save_gate_dispute(
 def _quarantine_rejected_clip(sid: str, clip_file: Path, attempt_idx: int, reason: dict, rejected_dir: Path | None) -> Path | None:
     if rejected_dir is None or not clip_file.is_file():
         return None
-    rejected_dir.mkdir(parents=True, exist_ok=True)
     ts_ms = int(time.time() * 1000)
-    dst_mp4 = rejected_dir / f"{sid}_attempt{attempt_idx}_{ts_ms}.mp4"
+    dst_mp4 = shot_file(rejected_dir, sid, f"_attempt{attempt_idx}_{ts_ms}.mp4")
+    dst_meta = shot_file(rejected_dir, sid, f"_attempt{attempt_idx}_{ts_ms}.reject.json")
+    rejected_dir.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(clip_file, dst_mp4)
     meta = {
         "shot_id": sid,
@@ -408,9 +413,7 @@ def _quarantine_rejected_clip(sid: str, clip_file: Path, attempt_idx: int, reaso
         "clip_sha256": _file_sha256(dst_mp4),
         "reason": reason,
     }
-    (rejected_dir / f"{sid}_attempt{attempt_idx}_{ts_ms}.reject.json").write_bytes(
-        canonical_json_dumps(meta).encode("utf-8")
-    )
+    dst_meta.write_bytes(canonical_json_dumps(meta).encode("utf-8"))
     return dst_mp4
 
 
@@ -506,7 +509,7 @@ def _extract_last_frame(video_path: Path, out_png: Path) -> bool:
     out_png.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         ffmpeg, "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
-        "-sseof", "-0.25", "-i", str(video_path),
+        "-protocol_whitelist", "file,pipe", "-sseof", "-0.25", "-i", str(video_path),
         "-update", "1", str(out_png),
     ]
     try:
@@ -1161,7 +1164,7 @@ def _extract_frame_at(video_path: Path, timestamp_s: float, out_png: Path) -> bo
     out_png.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         ffmpeg, "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
-        "-ss", f"{max(0.0, timestamp_s):.4f}", "-i", str(video_path),
+        "-protocol_whitelist", "file,pipe", "-ss", f"{max(0.0, timestamp_s):.4f}", "-i", str(video_path),
         "-frames:v", "1", str(out_png),
     ]
     try:
@@ -1242,7 +1245,7 @@ def _generate_review_pack(
         r = subprocess.run(
             [
                 ffmpeg, "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
-                "-framerate", "1", "-i", str(frames_tmp / "frame_%04d.png"),
+                "-protocol_whitelist", "file,pipe", "-framerate", "1", "-i", str(frames_tmp / "frame_%04d.png"),
                 "-vf", vf, "-frames:v", "1", str(strip_path),
             ],
             capture_output=True,
@@ -1294,6 +1297,8 @@ def execute_production(
     comfy_timeout_s: float | None = None,
 ) -> dict:
     """Execute real end-to-end video production, verify every shot's pixels, and assemble master MP4."""
+    if not all(is_file_stem(s.get("shot_id")) for s in plan["shots"]):
+        raise ValueError("INVALID_SHOTLIST: BAD_SHOT_ID")
     wf_dir = workflows_dir or (SKILL_ROOT / "assets" / "workflows")
     probe_report = probe_env.probe_environment(comfy_url=comfy_url, comfy_dir=comfy_dir)
 
@@ -1335,8 +1340,9 @@ def execute_production(
         project_aspect = str(project.get("aspect_ratio") or "16:9")
         max_generations = shot_binding.generation_cap(project)
         asset_registry = plan.get("asset_registry") or []
-        approved_dir = out_dir / "_approved_clips"
-        rejected_dir = out_dir / "_rejected_clips"
+        approved_dir = safe_rel_path(out_dir, "_approved_clips")
+        rejected_dir = safe_rel_path(out_dir, "_rejected_clips")
+        review_dir = safe_rel_path(out_dir, "_review")
 
         # Pre-scan existing structurally valid approved clips outside staging_dir
         existing_approved: dict[str, tuple[Path, dict]] = {}
@@ -1390,7 +1396,7 @@ def execute_production(
                     if approval is not None:
                         prev_clip = completed_clips_by_id[prev_sid] = approval[0]
                 frame_rel = Path("_runtime_refs") / f"{sid}_chained_from_{prev_sid}.png"
-                if prev_clip is None or not _extract_last_frame(prev_clip, work / frame_rel):
+                if prev_clip is None or not _extract_last_frame(prev_clip, safe_rel_path(work, frame_rel.as_posix())):
                     return False
                 shot["start_frame"] = frame_rel.as_posix()
                 shot["_chained_from_resolved"] = prev_sid
@@ -1422,7 +1428,7 @@ def execute_production(
                 if approval is not None:
                     cached_mp4, cached_meta = approval
                     cached_comp = cached_meta["composite_sha256"]
-                    dst_clip = work / rel
+                    dst_clip = safe_rel_path(work, rel.as_posix())
                     dst_clip.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(cached_mp4, dst_clip)
                     cached_rec = copy.deepcopy(cached_meta.get("shot_record") or {})
@@ -1455,7 +1461,7 @@ def execute_production(
                     allow_demo_templates=False,
                     approved_dir=approved_dir,
                     rejected_dir=rejected_dir,
-                    review_dir=out_dir / "_review",
+                    review_dir=review_dir,
                 )
                 if not outcome["ok"]:
                     failures.append(outcome)
@@ -1592,7 +1598,7 @@ def execute_production(
                 clip_paths=clip_paths,
                 asset_registry=asset_registry,
                 work_dir=work,
-                review_dir=out_dir / "_review",
+                review_dir=review_dir,
             )
 
             # F6.2 & F6.3: 3-tier QC split & strict 4-state delivery_manifest status (never auto-ACCEPTED)
