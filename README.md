@@ -109,7 +109,7 @@ The v1.0.2 release records:
 | HOL security scanner | 100/100 with the correct skill folder name; 94/100 in the differently named catalog-folder scenario. Optional Cisco deep scanning is not included. |
 | Real rendering | Five-shot Linux integration test using HyperFrames 0.10.78 and Blender 4.0.2. Demonstrates pipeline execution, not artistic quality. |
 
-Security scanning and cross-platform testing run on changes. GitHub Actions are pinned to exact revisions, with dependency update checks and a documented security reporting process.
+Cross-platform tests run when the code changes, and a security scan runs on every push. GitHub Actions are pinned to exact revisions, with dependency update checks and a documented security reporting process.
 
 [Security policy](SECURITY.md) · [Security scan methodology](docs/security-scan.md) · [Test evidence](tests/TEST_REPORT.md)
 
