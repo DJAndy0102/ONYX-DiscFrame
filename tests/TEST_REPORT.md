@@ -1,5 +1,53 @@
 # Test Report — ONYX DiscFrame V1
 
+## V1.0.2 candidate (2026-12-27, not released)
+
+The platform results and scan logs belong to the exact commit under review.
+Read them from the [`offline-checks`](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/workflows/ci.yml)
+and [`hol-plugin-scanner`](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/workflows/hol-plugin-scanner.yml)
+runs of that commit. The results below are for the commits named in them.
+
+| Check | Commit | Result |
+|---|---|---|
+| 13 platform jobs, 224 tests each | `0d50635` | [13 of 13 passed](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52067547960) |
+| HOL scanner 3.63.0, folder `onyx-discframe` | `0d50635` | [100 of 100, no findings](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52067548062) |
+| HOL scanner 3.63.0, folder `contributed` | `0d50635` | 94 of 100, one medium finding: folder name and skill name differ |
+| Gate test: one action moved back to a tag | temporary commit | [90 of 100, refused as intended](https://github.com/DJAndy0102/ONYX-DiscFrame/actions/runs/52067690191) |
+
+The test that speaks real dialogue with an installed system voice ran and passed
+on the Windows and macOS jobs. Linux jobs have no system voice and skip it.
+
+**Directing comparison.** Three prompts from `tests/evals/evals.json`, three runs
+each, V1.0.1 against the candidate at `31654b4`. A run passes when every
+expectation is met.
+
+| Prompt | V1.0.1 | Candidate |
+|---|---|---|
+| 1. Scene to shots, with a reason for every cut | 0 of 3 | 3 of 3 |
+| 2. A scene that feels slow | 3 of 3 | 3 of 3 |
+| 3. Prompt for a limited video tool | 3 of 3 | 3 of 3 |
+| Total | 6 of 9 | 9 of 9 |
+
+Read these numbers with care:
+
+- One agent product was used, in fresh sessions. A second vendor's agent was not run.
+- The builder wrote the prompts and graded the answers, knowing which version made them.
+- V1.0.1 failed prompt 1 on one expectation only: naming a chosen and a rejected
+  montage method. That is what the candidate adds. V1.0.1 already gave every cut
+  its own reason and handled prompts 2 and 3.
+- In prompt 1 the candidate names the methods in the decision card, not in its
+  reply. Graded on the reply alone, it also fails that expectation, and both
+  versions score 6 of 9.
+- All nine candidate cards chose narrative. Five more scenes were run once each on
+  the candidate, outside the gate. It chose parallel, cross-cut, contrast and
+  rhythmic where those were intended. For the scene written for metaphor it chose
+  contrast and gave a reason. Metaphor has not been seen as a chosen method.
+- All 14 cards pass `check_scene.py`, which checks structure only.
+
+**Not verified.** No film was generated or watched for this comparison, so
+artistic quality is unproven. The scanner's optional Cisco deep skill scan did not run because
+it is not installed. The real-machine limits listed under V1.0.1 still apply.
+
 ## V1.0.1 (2026-12-26)
 
 Run on one Windows 11 machine. The cross-platform results are in the

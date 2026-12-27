@@ -1,6 +1,8 @@
 # Genre and Length Adaptation
 
-Hard rules never change. Parameters do:
+Hard rules never change. Shot length is a parameter: the 2–8 s in hard rule 1
+is the default, and the profile below or `allow_long_shots` may widen it.
+The validator still reports lengths outside 2–8 s; record why.
 
 | Genre | Shot length | Camera | Light/color | QC emphasis |
 |---|---|---|---|---|

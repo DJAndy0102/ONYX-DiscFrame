@@ -2,8 +2,8 @@
 
 ## Cutting
 
-- Cut on action or emotion, not mid-gesture. Each cut needs a reason recorded
-  in `cut_reason`: new space, new information, reaction, time skip, insert.
+- Cut on action or emotion. Cut mid-gesture only when the next shot repeats
+  the movement. Record the reason in `cut_reason` (see `narrative-montage.md`).
 - **Match cut**: composition/action/sound bridges two shots.
 - **Insert/cutaway**: cover omitted travel, hard actions, or dialogue edits.
 - **J-cut**: next scene's sound starts before the picture (restaurant murmur
@@ -14,7 +14,7 @@
 
 ## Sound layers (design separately, mix last)
 
-1. **Bed**: music and/or ambience continuous across cuts; this is the glue.
+1. **Bed**: ambience continuous across cuts; music may stop on purpose.
    One ambience per space; crossfade at thresholds.
 2. **Effects**: per-shot, material-specific. Footsteps change with floor
    (marble bright, carpet muffled); elevator chime, chair scrape, glass,

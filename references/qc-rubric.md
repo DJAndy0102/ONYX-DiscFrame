@@ -14,7 +14,7 @@
   composed; no drift/spin/through-object moves.
 - **Light/color**: key direction and palette match the scene design; face
   readable; no exposure pumping.
-- **Audio**: bed continuous, effects match materials/actions, dialogue
+- **Audio**: bed continuous unless silence is planned, effects match materials/actions, dialogue
   wording verified by listening or transcription (else label unverified).
 - **Technical**: duration, aspect, resolution as declared; no generated
   subtitles/watermarks/text artifacts.
@@ -22,7 +22,8 @@
 ## Whole-film acceptance
 
 - Story reads without explanation: goal, obstacle/arrival, emotional beat,
-  ending frame.
+  ending frame. With scene cards, give a timecode for every must-keep event.
+  Unwatched or unheard scenes stay `NEEDS_REVIEW` (`narrative-montage.md` §5).
 - Geography is learnable: viewer can say where each space is relative to the
   others; no teleporting, no direction flips.
 - Continuity ledger clean: wardrobe, props, time of day, selected takes.

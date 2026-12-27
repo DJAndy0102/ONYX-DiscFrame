@@ -41,6 +41,8 @@ example.
 
 ## Known limits
 
+- The scene decision card is a record. Rendering, assembly and the motion gate
+  do not read it. Its edit points must be carried out in an editor.
 - ComfyUI film rendering has not passed a real-machine acceptance. The Blender
   route has.
 - The motion gate does not detect objects that pass through each other. Look at

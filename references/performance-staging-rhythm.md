@@ -56,12 +56,7 @@ Direct performance as observable action.
 - **Shot-length curve.** Establish long, accelerate through action, hold on
   reaction/decision, release wide. Uniform shot lengths read as a slideshow;
   plan durations as a curve in the shotlist, not a constant.
-- **Information order.** Show the destination before the arrival (insert of
-  the empty chair), the cause before the effect, the listener during the
-  line that matters. Withholding is also a choice: delay the establishing
-  shot only when disorientation is intended and brief.
-- **Beat economy.** Every shot must change something: place, knowledge,
-  emotion, or power. If a shot changes nothing, cut it or merge it.
+- **Information order and the delete test**: see `narrative-montage.md`.
 - **Sound leads picture.** J-cuts (next scene's sound early) pull the viewer
   across space changes; L-cuts let a line's emotion bleed over the reaction.
   Silence before a line is a rhythm tool; constant music flattens all beats.

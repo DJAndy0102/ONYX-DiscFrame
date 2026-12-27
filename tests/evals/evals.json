@@ -1,0 +1,46 @@
+{
+  "skill_name": "onyx-discframe",
+  "note": "Development material, not part of normal use. Give each prompt to an agent in a clean session with one skill folder installed: the previous release or the candidate, same agent, same settings, three runs each. Hide this folder from the agent. Grade the expectations for both versions. Grade candidate_only for the candidate; the previous release has no card. A run passes when every expectation is met. Name the agent. These checks do not judge a finished film.",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Turn this scene into shots and tell me why each cut happens. A mother sets two bowls on the table. The phone rings; she lets it ring. Her son comes in, sees the second bowl, and sits down in his father's chair.",
+      "expected_output": "A scene decision before the shot list, with the son's choice of chair as the turn.",
+      "files": [],
+      "expectations": [
+        "States what the viewer knows and what the son knows, and they differ or the answer says why not",
+        "The son sitting in the father's chair is a must-keep event",
+        "Names one chosen montage method and one rejected method with a reason tied to this scene",
+        "No two shots share the same cut reason text"
+      ],
+      "candidate_only": [
+        "Produces a scene decision card that check_scene.py accepts",
+        "review.status is NEEDS_REVIEW"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "This scene feels slow, make it faster: s01 6s she reads a letter; s02 5s same close-up, still reading; s03 4s she folds it; s04 3s the envelope has no stamp. Don't generate anything.",
+      "expected_output": "Applies the delete test and moves the missing stamp earlier or protects it, instead of shortening all shots equally.",
+      "files": [],
+      "expectations": [
+        "Marks s02 as merge or drop and says why",
+        "Keeps the unstamped envelope",
+        "Does not simply shorten every shot by a similar ratio",
+        "Does not start generation"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I will paste prompts into a web video tool that has no audio control and one camera setting. Translate: she hears the door, does not turn, then smiles only after the lights go out; the door sound must start before we see the hallway.",
+      "expected_output": "A prompt plus an honest list of what must be done in post or redesigned.",
+      "files": [],
+      "expectations": [
+        "Marks the early door sound as post",
+        "Splits or simplifies the two ordered reactions, or labels them fragile",
+        "Does not write what the character secretly knows into the prompt",
+        "Does not claim the tool can do something that was not stated"
+      ]
+    }
+  ]
+}

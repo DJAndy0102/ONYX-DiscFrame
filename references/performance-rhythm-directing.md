@@ -47,8 +47,8 @@ Control viewer emotion by **varying shot duration (`duration_s`)** intentionally
 
 ## 4. Cut Motivation & Audio-Driven Transitions
 
-Every shot MUST justify its cut (`cut_reason` in `shotlist.json`) using one of six classical motivations:
-1. **Action Match-Cut**: Cut mid-motion (door begins opening in WS -> completes opening in MS) to hide seam and maintain momentum.
+Why a cut exists is decided in `narrative-montage.md`; write that reason in `cut_reason`. The entries below are ways to carry it out, not a closed list of reasons:
+1. **Action Match-Cut**: When both shots contain the same movement, cut mid-motion (door begins opening in WS -> completes opening in MS) to hide seam and maintain momentum.
 2. **Eyeline / Reveal Cut**: Character looks off-screen -> cut to what they see (POV or object insert).
 3. **Emotional Escalation**: Step closer (`MS -> MCU -> CU`) only when stakes or intimacy increase.
 4. **Spatial Threshold**: Crossing spaces always cuts (`leave -> threshold -> establishing`).
@@ -61,4 +61,4 @@ Every shot MUST justify its cut (`cut_reason` in `shotlist.json`) using one of s
 - [ ] Are shot durations varied to match tension, rather than uniform 5s blocks?
 - [ ] Is every emotional state written as a concrete, visible physical beat?
 - [ ] Are complex full-body transitions split with cutaway cheats?
-- [ ] Does every scene transition specify a J-cut, L-cut, or continuous sound bed?
+- [ ] Does every scene transition state how sound crosses it (J-cut, L-cut, bed, or deliberate silence)? J/L-cuts need an editor; the bundled assembler does not make them.
