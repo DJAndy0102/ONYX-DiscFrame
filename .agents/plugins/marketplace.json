@@ -1,0 +1,20 @@
+{
+  "name": "onyx-discframe",
+  "interface": {
+    "displayName": "ONYX-DiscFrame"
+  },
+  "plugins": [
+    {
+      "name": "onyx-discframe",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Design"
+    }
+  ]
+}

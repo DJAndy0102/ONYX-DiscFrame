@@ -4,16 +4,21 @@
 push to `main`. It is separate from the 13 business jobs in `ci.yml`. Both must
 pass. A cancelled, skipped or unfinished job is not a pass.
 
-## The two scan jobs
+## The three scan jobs
 
-| Job | Folder | Role |
+| Job | What it scans | Role |
 |---|---|---|
-| `scan` | `onyx-discframe`, the documented install folder | Gate: score 95 or more, nothing at high severity or above |
-| `catalog-view` | `contributed`, as public catalogs clone it | Record only |
+| `scan` | The repository as a plugin, in the `onyx-discframe` folder | Gate: score 95 or more, nothing at high severity or above |
+| `skill-view` | The same files without the plugin manifest, as people install the skill | Gate: same limits |
+| `catalog-view` | The repository as a plugin, in a folder with another name, as public catalogs clone it | Record only |
 
-The Agent Skills format asks for the folder and the skill name to match. A
-catalog that clones into another folder name therefore reports a lower score
-for the same files. Keep both results and say which one you are quoting.
+`skill-view` exists because `.codex-plugin/plugin.json` changes what the scanner
+looks at. With a manifest, the detailed skill checks cover the folder that the
+manifest names, and that folder holds only a short entry that sends the agent to
+the root `SKILL.md`. The scanner still reads the root `SKILL.md` for risky
+instructions, but the name, folder and front matter checks no longer apply to
+it. A plugin score alone is therefore not a full review of this skill. Keep all
+three results and say which one you are quoting.
 
 If the gate fails, find the cause first. Do not lower the threshold, hide a
 finding or change a file only for points.

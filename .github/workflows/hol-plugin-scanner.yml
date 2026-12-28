@@ -1,7 +1,10 @@
 # Security gate, separate from the business tests in ci.yml.
 # Read-only token, no secrets, nothing is reported to HOL or uploaded.
-# The repository is checked out as "onyx-discframe" because the scanner compares
-# the skill name with its folder, and that is the documented install folder.
+# Two gates, because the scanner looks at different things in each view:
+#   scan        the repository as a plugin, which is how a catalog reads it
+#   skill-view  the same files without the plugin manifest, which is how people
+#               install the skill. This keeps the root SKILL.md, its name and its
+#               folder under the full skill checks.
 name: hol-plugin-scanner
 on:
   push:
@@ -30,8 +33,26 @@ jobs:
           fail_on_severity: high
           publish_hint: false
           pr_comment: "off"
-  # Record only, never a gate: public catalogs clone every submission into a folder
-  # with another name, which costs the name check. Keep both numbers apart.
+  skill-view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: onyx-discframe
+      - name: Leave only the skill
+        run: rm -r onyx-discframe/.codex-plugin onyx-discframe/.agents
+      - uses: hashgraph-online/ai-plugin-scanner-action@03e3ce845dda231f2da28b0ce7e46ef660956d22 # v1.2.831
+        with:
+          plugin_dir: ${{ github.workspace }}/onyx-discframe
+          format: json
+          min_score: 95
+          fail_on_severity: high
+          publish_hint: false
+          pr_comment: "off"
+  # Record only, never a gate: a public catalog clones every submission into a
+  # folder with another name. Keep this number apart from the two gates.
   catalog-view:
     runs-on: ubuntu-latest
     timeout-minutes: 15
