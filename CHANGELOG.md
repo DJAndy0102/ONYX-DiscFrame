@@ -7,6 +7,7 @@ On `main` after V1.0.2. The skill's instructions and scripts are the same as in 
 - The repository can be installed as a Codex plugin. `.codex-plugin/plugin.json` describes it for plugin catalogs, with an icon and screenshots made with the bundled demo. The existing ways to install the skill still work.
 - Codex now shows the skill as `onyx-discframe:onyx-discframe`, because it finds a plugin manifest next to `SKILL.md`.
 - The security scan runs in two gated views, as a plugin and as a plain skill, so the manifest does not reduce what is checked.
+- `PRIVACY.md` says what stays on your computer and when data can leave it. The project itself collects nothing.
 
 ## V1.0.2
 
