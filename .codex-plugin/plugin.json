@@ -1,0 +1,52 @@
+{
+  "name": "onyx-discframe",
+  "version": "1.0.2",
+  "description": "Direct AI films from a script or idea: shot planning, prompts, character continuity, previews, optional rendering through tools you set up, and editing.",
+  "author": {
+    "name": "ONYX DiscFrame contributors",
+    "url": "https://github.com/DJAndy0102/ONYX-DiscFrame"
+  },
+  "homepage": "https://github.com/DJAndy0102/ONYX-DiscFrame#readme",
+  "repository": "https://github.com/DJAndy0102/ONYX-DiscFrame",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "ai-film",
+    "filmmaking",
+    "directing",
+    "storyboard",
+    "shot-planning",
+    "prompt-writing",
+    "continuity",
+    "previsualization",
+    "video-editing"
+  ],
+  "skills": "./.codex-plugin/skills/",
+  "interface": {
+    "displayName": "ONYX-DiscFrame",
+    "shortDescription": "Plan, preview and edit AI films shot by shot",
+    "longDescription": "ONYX-DiscFrame gives your agent a film director's working method. It turns a script or an idea into a checked shot list, prompts for each shot, a character and prop continuity record, and an interactive shot board. A built-in geometric animatic lets you judge order, timing and screen direction before you spend anything on generation, and approved clips can be assembled into one film with subtitles.\n\nIt does not include a video model. Finished footage comes from tools you set up yourself, such as a local ComfyUI or Blender, or from clips you generate in another service and bring back. The bundled scripts need Python 3.10 or later and FFmpeg.",
+    "developerName": "ONYX DiscFrame contributors",
+    "category": "Design",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/DJAndy0102/ONYX-DiscFrame",
+    "privacyPolicyURL": "https://github.com/DJAndy0102/ONYX-DiscFrame/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/DJAndy0102/ONYX-DiscFrame/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Turn this scene into a shot list and show me the board before we generate anything.",
+      "Write video prompts for these shots and keep the lead character consistent.",
+      "Review my generated clips against the shot list and tell me what to fix first."
+    ],
+    "brandColor": "#FFAC73",
+    "composerIcon": "./assets/plugin/icon.png",
+    "logo": "./assets/plugin/icon.png",
+    "screenshots": [
+      "./assets/plugin/director-board.png",
+      "./assets/plugin/shot-prompt.png",
+      "./assets/plugin/animatic-frames.png"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">ONYX-DiscFrame</title>
+  <rect width="512" height="512" rx="112" fill="#111518"/>
+  <!-- camera and its field of view, as drawn on the blocking board -->
+  <path d="M256 404 118 150h276z" fill="#ffac73" fill-opacity=".24"/>
+  <path d="M228 356h56l-28 46z" fill="#ffac73"/>
+  <rect x="214" y="380" width="84" height="52" rx="12" fill="#ffac73"/>
+  <!-- the subject -->
+  <circle cx="256" cy="230" r="66" fill="#85dcc9"/>
+  <!-- the frame -->
+  <path d="M84 170V108a24 24 0 0 1 24-24h62M342 84h62a24 24 0 0 1 24 24v62M428 342v62a24 24 0 0 1-24 24h-40M148 428h-40a24 24 0 0 1-24-24v-62" fill="none" stroke="#f3f0e7" stroke-width="26" stroke-linecap="round"/>
+</svg>

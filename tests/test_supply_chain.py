@@ -34,8 +34,12 @@ class WorkflowTests(unittest.TestCase):
         gate, record = flow.split("  catalog-view:\n")
         self.assertIn(f"path: {name}\n", gate)
         self.assertIn("plugin_dir: ${{ github.workspace }}/" + name + "\n", gate)
-        self.assertGreaterEqual(int(re.search(r"min_score: (\d+)", gate).group(1)), 95)
-        self.assertRegex(gate, r"fail_on_severity: (high|medium|low|info)\b")
+        # Two gates: the repository as a plugin, and the plain skill without the manifest.
+        self.assertIn("rm -r " + name + "/.codex-plugin " + name + "/.agents\n", gate)
+        scores = [int(n) for n in re.findall(r"min_score: (\d+)", gate)]
+        self.assertEqual(len(scores), 2)
+        self.assertGreaterEqual(min(scores), 95)
+        self.assertEqual(len(re.findall(r"fail_on_severity: (?:high|medium|low|info)\b", gate)), 2)
         self.assertNotIn("min_score", record)
         self.assertNotIn("continue-on-error", flow)
 
