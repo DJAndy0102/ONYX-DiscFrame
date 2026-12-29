@@ -128,6 +128,6 @@ v1.0.2 發布時的紀錄：
 
 ## 文件
 
-[English](README.md) · [技能說明](SKILL.md) · [指令說明](docs/contracts.md) · [相容性](docs/compatibility.md) · [測試報告](tests/TEST_REPORT.md) · [安全](SECURITY.md) · [更新紀錄](CHANGELOG.md) · [授權](LICENSE)
+[使用說明（英文）](docs/user-guide.md) · [English](README.md) · [技能說明](SKILL.md) · [指令說明](docs/contracts.md) · [相容性](docs/compatibility.md) · [測試報告](tests/TEST_REPORT.md) · [安全](SECURITY.md) · [更新紀錄](CHANGELOG.md) · [授權](LICENSE)
 
 由台灣的 ONYX Creative Lab 製作。歡迎到 [GitHub Issues](https://github.com/DJAndy0102/ONYX-DiscFrame/issues) 回饋或參與。

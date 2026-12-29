@@ -59,11 +59,21 @@ class PluginManifestTests(unittest.TestCase):
 
     def test_links_point_at_this_repository(self):
         links = {k: v for k, v in self.interface.items() if k.endswith("URL")}
-        for key, link in {**links, "homepage": self.manifest["homepage"]}.items():
+        for key in ("homepage", "documentationUrl"):
+            links[key] = self.manifest[key]
+        for key, link in links.items():
             self.assertTrue(link.startswith(REPOSITORY), key)
             page = re.fullmatch(re.escape(REPOSITORY) + r"/blob/main/(.+)", link)
             if page:
                 self.assertTrue((ROOT / page.group(1)).is_file(), link)
+
+    def test_user_guide_links_and_pictures_exist(self):
+        guide = ROOT / "docs/user-guide.md"
+        text = guide.read_text(encoding="utf-8")
+        self.assertEqual(self.manifest["documentationUrl"], f"{REPOSITORY}/blob/main/docs/user-guide.md")
+        for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", text):
+            if not target.startswith("https://"):
+                self.assertTrue((guide.parent / target).resolve().is_file(), target)
 
     def test_listing_text_fits_codex_limits_and_names_what_is_not_included(self):
         prompts = self.interface["defaultPrompt"]

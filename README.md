@@ -185,6 +185,6 @@ See [Production Routes, External Integrations & Master Export Review](references
 
 ## Documentation
 
-[繁體中文](README.zh-TW.md) · [Agent skill](SKILL.md) · [CLI contracts](docs/contracts.md) · [Compatibility](docs/compatibility.md) · [Test evidence](tests/TEST_REPORT.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
+[User guide](docs/user-guide.md) · [繁體中文](README.zh-TW.md) · [Agent skill](SKILL.md) · [CLI contracts](docs/contracts.md) · [Compatibility](docs/compatibility.md) · [Test evidence](tests/TEST_REPORT.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
 Built by ONYX Creative Lab in Taiwan. Feedback and contributions are welcome through [GitHub Issues](https://github.com/DJAndy0102/ONYX-DiscFrame/issues).
