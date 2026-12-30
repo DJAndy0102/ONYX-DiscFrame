@@ -8,6 +8,7 @@ On `main` after V1.0.2. The skill's instructions and scripts are the same as in 
 - Codex now shows the skill as `onyx-discframe:onyx-discframe`, because it finds a plugin manifest next to `SKILL.md`.
 - The security scan runs in two gated views, as a plugin and as a plain skill, so the manifest does not reduce what is checked.
 - `PRIVACY.md` says what stays on your computer and when data can leave it. The project itself collects nothing.
+- `docs/user-guide.md` is a step-by-step guide for new users. The plugin manifest's `documentationUrl` points to it.
 
 ## V1.0.2
 
