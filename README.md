@@ -6,7 +6,7 @@ An open-source, offline-first AI film directing and production skill. Turn a cre
 
 [Download v1.0.2](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/download/v1.0.2/onyx-discframe-v1.0.2.zip) · [Release notes](https://github.com/DJAndy0102/ONYX-DiscFrame/releases/tag/v1.0.2) · [繁體中文](README.zh-TW.md) · [MIT License](LICENSE)
 
-![Python 3.10+ · Offline · MIT](assets/status.svg)
+![Python 3.10+ · Offline · MIT](assets/status.svg) [![HOL Guard](https://hol.org/api/registry/badges/plugin?slug=onyx-discframe-contributors%2Fonyx-discframe&metric=release&format=svg)](https://hol.org/registry/plugins/onyx-discframe-contributors%2Fonyx-discframe?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=onyx-discframe-contributors%2Fonyx-discframe)
 
 ## Film showcase
 
